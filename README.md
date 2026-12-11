@@ -1,5 +1,7 @@
 # Daejeon Voice Travel
 
+[한국어](README.ko.md)
+
 A voice-first AI travel assistant for Daejeon, South Korea. Ask out loud, for example "Plan a day trip around Daejeon by bus, starting at Daejeon Station at 10 a.m.", and get back an itinerary that links attractions to real public-transit stops.
 
 Status: planning. Target: a working MVP in two weeks.
