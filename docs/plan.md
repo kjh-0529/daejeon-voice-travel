@@ -26,7 +26,8 @@ Last updated: 2026-12-11.
 | 7 | 2026-12-11 | Hardware: **CPU only** (company private server) | Prototype. An internal GPU environment exists for training if ever needed, but it cannot be reached by users |
 | 8 | 2026-12-11 | Client: **mobile web**, not a native app | No install or store review; a link is enough for a demo |
 | 9 | 2026-12-11 | Demo **inside the company network** | The server is internal |
-| 10 | 2026-12-11 | Virtual environment: a **`.venv` folder in each project**, labelled with `--prompt` (e.g. `uv venv --python 3.11 --prompt daejeon .venv`). The uv package cache and Python installs stay in uv's shared default locations; only models (`HF_HOME`) go in the project folder | Tools find `.venv` automatically and it is already git-ignored; folders in different projects never clash. `--prompt` shows which project is active. A shared cache links packages into each environment instead of copying them, which matters on an 18 GB disk |
+| 10 | 2026-12-11 | Virtual environment: a **`.venv` folder in each project**, labelled with `--prompt` (e.g. `uv venv --python 3.11 --prompt daejeon .venv`). The uv package cache and Python installs stay in uv's shared default locations; models are downloaded by our scripts into the project's git-ignored `models/` folder | Tools find `.venv` automatically and it is already git-ignored; folders in different projects never clash. `--prompt` shows which project is active. A shared cache links packages into each environment instead of copying them, which matters on an 18 GB disk |
+| 11 | 2026-12-11 | Install Python 3.11 with **uv** (no sudo) | No admin rights needed, nothing installed system-wide, quick to set up and to remove. Fallback to `dnf` if company policy forbids outside binaries |
 
 ## Architecture (draft)
 
@@ -72,7 +73,7 @@ Done so far:
 - A personal (non-shared) account, without sudo. Sudo will be granted only if a step truly needs it.
 - A project folder in that account's home, mode `700` (owner only), because the service key will live there.
 
-### Installing Python 3.11 (open: uv or dnf)
+### Installing Python 3.11 (decided: uv)
 
 | Option | Needs sudo | Pros | Cons |
 |---|---|---|---|
