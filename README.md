@@ -29,7 +29,7 @@ Checked on the data.go.kr detail pages on 2026-12-11. Terms can change; check ea
 
 ## Plan and decisions
 
-Decisions so far, the architecture, the runtime environment and next steps are in [docs/plan.md](docs/plan.md). Background research on data, routing, speech and models is in [docs/research.md](docs/research.md).
+Decisions so far, the architecture, the runtime environment and next steps are in [docs/plan.md](docs/plan.md). Background research on data, routing, speech and models is in [docs/research.md](docs/research.md). The daily two-week schedule is in [docs/schedule.md](docs/schedule.md).
 
 ## How we will know it works
 

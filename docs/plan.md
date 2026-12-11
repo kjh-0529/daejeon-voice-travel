@@ -12,6 +12,7 @@ Last updated: 2026-12-11.
 - **Estimates are labelled as estimates.** Travel times from our router are approximate, and the answer says so.
 - **Prototype first.** It runs on CPU and is demonstrated inside the company network.
 - **Measure, don't guess.** Before each measurement we write down a prediction, then compare.
+- **Code workflow.** For every piece of code: (1) Claude explains the feature that is needed, (2) the person implements it first, (3) Claude reviews it, fixes it and hardens its security.
 
 ## Decisions
 
@@ -21,13 +22,14 @@ Last updated: 2026-12-11.
 | 2 | 2026-12-11 | Separate repository, not tied to earlier HPC work | Different kind of project |
 | 3 | 2026-12-11 | Transit routing: **build our own approximate router** (option A) | Public APIs have no transfer routing. Daejeon bus data has stop order, coordinates, headways and run times, enough to estimate. Free and explainable. A commercial routing API can replace it later behind the same interface |
 | 4 | 2026-12-11 | Interaction: **push-to-talk** | A trip request is one question and one answer; live, interruptible conversation can come later |
-| 5 | 2026-12-11 | Speech-to-text: **Whisper large-v3-turbo** via faster-whisper | Pretrained, Korean supported, MIT licence. No training needed to start; place names are handled by a hint-word list and fuzzy matching against our place database |
+| 5 | 2026-12-11 | ~~Speech-to-text: Whisper large-v3-turbo via faster-whisper~~ (replaced by decision 12) | Pretrained, Korean supported, MIT licence. No training needed to start; place names are handled by a hint-word list and fuzzy matching against our place database |
 | 6 | 2026-12-11 | Text-to-speech: **MeloTTS-Korean** | Korean-specific, light, MIT licence |
 | 7 | 2026-12-11 | Hardware: **CPU only** (company private server) | Prototype. An internal GPU environment exists for training if ever needed, but it cannot be reached by users |
 | 8 | 2026-12-11 | Client: **mobile web**, not a native app | No install or store review; a link is enough for a demo |
 | 9 | 2026-12-11 | Demo **inside the company network** | The server is internal |
 | 10 | 2026-12-11 | Virtual environment: a **`.venv` folder in each project**, labelled with `--prompt` (e.g. `uv venv --python 3.11 --prompt daejeon .venv`). The uv package cache and Python installs stay in uv's shared default locations; models are downloaded by our scripts into the project's git-ignored `models/` folder | Tools find `.venv` automatically and it is already git-ignored; folders in different projects never clash. `--prompt` shows which project is active. A shared cache links packages into each environment instead of copying them, which matters on an 18 GB disk |
 | 11 | 2026-12-11 | Install Python 3.11 with **uv** (no sudo) | No admin rights needed, nothing installed system-wide, quick to set up and to remove. Fallback to `dnf` if company policy forbids outside binaries |
+| 12 | 2026-12-11 | Speech-to-text: **Whisper small**, int8, 15 threads (one socket); replaces decision 5 | Measured on the server: turbo is slower than real time (RTF 1.27 on 15 threads, 1.47 on 60), small is 0.32. Small's higher error rate (5.2% vs 2.2%) is offset by hint words and matching against place names, checked on Daejeon place names on Day 9 |
 
 ## Architecture (draft)
 
@@ -35,7 +37,7 @@ Last updated: 2026-12-11.
 flowchart LR
     phone["Phone browser<br/>(company network, HTTPS)"] -- audio --> api
     subgraph server["CPU server"]
-        api["Web backend"] --> stt["STT<br/>Whisper turbo"]
+        api["Web backend"] --> stt["STT<br/>Whisper small"]
         stt --> agent["LLM agent"]
         agent <--> places["Place search<br/>(local DB)"]
         agent <--> router["Transit router<br/>(bus + subway graph)"]
@@ -86,11 +88,28 @@ Recommendation: **uv** for this prototype, unless company policy forbids outside
 
 ## Next steps
 
-1. Install Python 3.11 (option above) and create the project's virtual environment.
-2. **Measure on the server.** Whisper turbo and small: time and character error rate on Korean speech. A small open LLM (Qwen3-4B, 4-bit, llama.cpp): tokens per second. Prediction written beforehand: Whisper turbo takes a few seconds or more per sentence on this CPU; a 4B LLM is too slow for voice, so the LLM likely ends up as a hosted API.
-3. Choose the LLM from the numbers.
-4. Apply for data.go.kr service keys (TourAPI, Daejeon bus route, stop and arrival APIs, Daejeon subway APIs).
-5. Agree on a two-week schedule.
+See [schedule.md](schedule.md) for the day-by-day plan. Immediately next:
+
+1. **Measure a small open LLM on the server** (Qwen3-4B, 4-bit, llama.cpp, one socket): tokens per second. Prediction written beforehand: too slow for voice, so the LLM likely ends up as a hosted API.
+2. Choose the LLM from the numbers.
+3. Apply for data.go.kr service keys (TourAPI, Daejeon bus route, stop and arrival APIs, Daejeon subway APIs).
+
+## Measurements
+
+### Whisper on the server (2026-12-11)
+
+`bench/stt_bench.py`, FLEURS Korean test split, first 20 sentences (244 s of audio, about 12 s each), int8, beam size 1.
+
+| Model | Threads | Median s per sentence | RTF | CER |
+|---|---|---|---|---|
+| small | 15 | 3.93 | 0.320 | 5.2% |
+| large-v3-turbo | 15 | 15.48 | 1.274 | 2.2% |
+| large-v3-turbo | 60 | 17.76 | 1.465 | 2.2% |
+
+- RTF = processing time ÷ audio length; below 1 is faster than real time. CER = character error rate, ignoring spaces and punctuation; number formats such as "15미터" vs "15m" count as errors.
+- The old CPU supports int8 (`float32, int16, int8, int8_float32`).
+- Predictions: small 2–5 s (held); turbo 5–15 s (slightly slower than predicted); turbo faster with 60 threads but under 2× (wrong: it got slower). Likely cause: memory traffic between the four NUMA sockets. Conclusion: run inference within one socket.
+- For a 4-second spoken question, small needs about 1.3 s and turbo about 5 s (estimated from RTF).
 
 ## Open questions
 

@@ -29,7 +29,7 @@ MVP에서 제외: 예약, 결제, 회원 계정, 실시간 교통 상황.
 
 ## 계획과 결정 사항
 
-지금까지의 결정, 아키텍처, 실행 환경, 다음 단계는 [docs/plan.ko.md](docs/plan.ko.md)에 있습니다. 데이터, 경로 계산, 음성, 모델에 대한 조사 자료는 [docs/research.md](docs/research.md)(영문)에 있습니다.
+지금까지의 결정, 아키텍처, 실행 환경, 다음 단계는 [docs/plan.ko.md](docs/plan.ko.md)에 있습니다. 데이터, 경로 계산, 음성, 모델에 대한 조사 자료는 [docs/research.md](docs/research.md)(영문)에, 2주 일별 진행표는 [docs/schedule.ko.md](docs/schedule.ko.md)에 있습니다.
 
 ## 동작 여부 확인 방법
 
