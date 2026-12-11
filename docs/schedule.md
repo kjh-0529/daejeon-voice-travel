@@ -11,7 +11,7 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 
 | Week | Goal | Progress |
 |---|---|---|
-| Week 1 (12/11–12/18) | Environment and measurements, data, transit router | 1 / 6 days |
+| Week 1 (12/11–12/18) | Environment and measurements, data, transit router | 1 / 6 days (Day 1 done) |
 | Week 2 (12/21–12/24) | LLM, voice, web UI, evaluation, demo | 0 / 4 days |
 
 ## Daily plan
@@ -23,7 +23,7 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Repository, plan and research docs | C | Pushed to GitHub | ✅ |
 | Personal server account, project folder, Python 3.11 + `.venv` | Me | `python --version` shows 3.11 | ✅ |
 | Whisper benchmark script | C | Runs end to end here | ✅ |
-| Make the repo public, or choose another way to get it onto the server | Me | Script available on the server | ⬜ |
+| Make the repo public, or choose another way to get it onto the server | Me | Script available on the server | ✅ |
 
 ### Day 2 — Mon 12/14: measure on the server, choose the LLM
 | Task | Owner | Done when | Status |
