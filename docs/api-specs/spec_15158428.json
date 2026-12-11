@@ -1,0 +1,349 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "description": "대전교통공사에서 운영 및 관리하고 있는 대전도시철도 1호선 이용 고객의 환승 정보를 제공하는 데이터입니다.\\n환승일, 환승역, 버스 종류, 환승 건수 등 주요 항목별 정보를 포함하고 있으며, 도시철도와 버스 간 환승 흐름을 체계적으로 파악할 수 있습니다.\\n본 데이터를 활용하면 교통 정책 수립 및 서비스 개선에 유용하게 활용할 수 있습니다.\\n또한 이용자 이동 특성을 기반으로 한 대중교통 운영 효율화 및 환승 편의성 향상을 위한 정책 수립의 참고 자료로도 활용이 가능하여 대전 시민의 편리한 대중교통 이용 환경 조성에 기여합니다.\\n\\n(본 데이터는 오픈API 형태로 제공되며, 데이터 활용을 위해서는 사전에 활용 신청을 완료하고 인증키를 발급받아야 합니다.)",
+  "version": "1.0.0",
+  "title": "대전교통공사_도시철도환승정보 조회 서비스"
+ },
+ "host": "apis.data.go.kr/B554695/TransferSVC",
+ "basePath": "",
+ "schemes": [
+  "https",
+  "http"
+ ],
+ "paths": {
+  "/getTransferInfo": {
+   "get": {
+    "responses": {
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "resultCode": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "resultMsg": {
+           "type": "string",
+           "description": "결과메시지",
+           "properties": {}
+          }
+         }
+        },
+        "body": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "items": {
+           "type": "object",
+           "description": "items",
+           "properties": {
+            "item": {
+             "type": "object",
+             "description": "item",
+             "properties": {
+              "businessDay": {
+               "type": "string",
+               "description": "영업일",
+               "properties": {}
+              },
+              "cnt": {
+               "type": "number",
+               "description": "건수",
+               "properties": {}
+              },
+              "lastBusType": {
+               "type": "string",
+               "description": "버스 종류",
+               "properties": {}
+              },
+              "stationCode": {
+               "type": "string",
+               "description": "역 코드",
+               "properties": {}
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     },
+     "": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "환승정보 조회",
+    "description": "기간을 설정하여 환승정보를 조회",
+    "operationId": "getTransferInfo",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "sDate",
+     "description": "시작날짜",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "eDate",
+     "description": "끝날짜",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  },
+  "/getStationTransferInfo": {
+   "get": {
+    "responses": {
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "resultCode": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "resultMsg": {
+           "type": "string",
+           "description": "결과메시지",
+           "properties": {}
+          }
+         }
+        },
+        "body": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "items": {
+           "type": "object",
+           "description": "items",
+           "properties": {
+            "item": {
+             "type": "object",
+             "description": "item",
+             "properties": {
+              "businessDay": {
+               "type": "string",
+               "description": "영업일",
+               "properties": {}
+              },
+              "cnt": {
+               "type": "number",
+               "description": "건수",
+               "properties": {}
+              },
+              "lastBusType": {
+               "type": "string",
+               "description": "버스 종류",
+               "properties": {}
+              },
+              "stationCode": {
+               "type": "string",
+               "description": "역 코드",
+               "properties": {}
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     },
+     "": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "역별 환승정보 조회",
+    "description": "역 코드와 기간을 입력하여 환승정보를 조회",
+    "operationId": "getStationTransferInfo",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "sDate",
+     "description": "시작날짜",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "eDate",
+     "description": "끝날짜",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "Stationcode",
+     "description": "역 코드",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  }
+ },
+ "definitions": {
+  "getTransferInfo_response": {
+   "type": "object",
+   "properties": {
+    "header": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "resultCode": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "resultMsg": {
+       "type": "string",
+       "description": "결과메시지"
+      }
+     }
+    },
+    "body": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "items": {
+       "type": "object",
+       "description": "items",
+       "properties": {
+        "item": {
+         "type": "object",
+         "description": "item",
+         "properties": {
+          "businessDay": {
+           "type": "string",
+           "description": "영업일"
+          },
+          "cnt": {
+           "type": "number",
+           "description": "건수"
+          },
+          "lastBusType": {
+           "type": "string",
+           "description": "버스 종류"
+          },
+          "stationCode": {
+           "type": "string",
+           "description": "역 코드"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "getStationTransferInfo_response": {
+   "type": "object",
+   "properties": {
+    "header": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "resultCode": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "resultMsg": {
+       "type": "string",
+       "description": "결과메시지"
+      }
+     }
+    },
+    "body": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "items": {
+       "type": "object",
+       "description": "items",
+       "properties": {
+        "item": {
+         "type": "object",
+         "description": "item",
+         "properties": {
+          "businessDay": {
+           "type": "string",
+           "description": "영업일"
+          },
+          "cnt": {
+           "type": "number",
+           "description": "건수"
+          },
+          "lastBusType": {
+           "type": "string",
+           "description": "버스 종류"
+          },
+          "stationCode": {
+           "type": "string",
+           "description": "역 코드"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

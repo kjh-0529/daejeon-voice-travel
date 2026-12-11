@@ -1,0 +1,577 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "description": "대전광역시 대전교통정보 자료는 도심 내 도로의 실시간 소통상태를 비롯하여 다양한 교통수단별 이동 경로 정보를 포함하고 있습니다. 주요 도로의 통행속도 통행시간 소통등급 등이 상세히 제공되며 승용차 버스 지하철 등 교통수단별 목적지까지 최적 경로 안내 기능도 포함되어 있습니다. 이 자료는 효과적인 교통 흐름 관리 및 교통 정책 수립에 기반이 되며 시민들의 출퇴근길 및 기타 이동 시 혼잡 최소화와 대중교통 이용 편의성 향상을 돕습니다. 또한 도로별 상행과 하행 방향 정보 통행시간 데이터를 통해 교통 상황 변화에 신속 대응하고 분석하기에 용이합니다.",
+  "version": "1.0.0",
+  "title": "대전광역시_대전교통정보 서비스"
+ },
+ "host": "apis.data.go.kr/6300000/rest",
+ "basePath": "",
+ "schemes": [
+  "https",
+  "http"
+ ],
+ "paths": {
+  "/getTrafficInfoAll": {
+   "get": {
+    "responses": {
+     "1": {
+      "description": "시스템 에러가 발생했습니다."
+     },
+     "2": {
+      "description": "필수 요청 Parameter가 존재하지 않습니다."
+     },
+     "10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "numOfRows": {
+           "type": "string",
+           "description": "데이터 개수",
+           "properties": {}
+          },
+          "pageNo": {
+           "type": "string",
+           "description": "페이지번호",
+           "properties": {}
+          },
+          "resultCode": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "resultMsg": {
+           "type": "string",
+           "description": "결과메시지",
+           "properties": {}
+          },
+          "totalCnt": {
+           "type": "string",
+           "description": "전체 데이터 개수",
+           "properties": {}
+          }
+         }
+        },
+        "body": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "TRAFFIC-LIST": {
+           "type": "object",
+           "description": "TRAFFIC-LIST",
+           "properties": {
+            "TRAFFIC": {
+             "type": "object",
+             "description": "TRAFFIC",
+             "properties": {
+              "congestion": {
+               "type": "string",
+               "description": "혼잡코드(0:정보없음 1:소통원활 2:지체 3:정체)",
+               "properties": {}
+              },
+              "endNodeID": {
+               "type": "string",
+               "description": "끝노드ID",
+               "properties": {}
+              },
+              "endNodeName": {
+               "type": "string",
+               "description": "끝노드명",
+               "properties": {}
+              },
+              "linkCount": {
+               "type": "string",
+               "description": "정보제공 링트개수",
+               "properties": {}
+              },
+              "linkID": {
+               "type": "string",
+               "description": "링크ID",
+               "properties": {}
+              },
+              "linkLength": {
+               "type": "string",
+               "description": "링크의 길이(m)",
+               "properties": {}
+              },
+              "linkSqc": {
+               "type": "string",
+               "description": "링크정렬순번",
+               "properties": {}
+              },
+              "roadName": {
+               "type": "string",
+               "description": "도로명칭",
+               "properties": {}
+              },
+              "speed": {
+               "type": "string",
+               "description": "통행속도(Km/h)",
+               "properties": {}
+              },
+              "startNodeId": {
+               "type": "string",
+               "description": "시작노드ID",
+               "properties": {}
+              },
+              "startNodeName": {
+               "type": "string",
+               "description": "시작노드명",
+               "properties": {}
+              },
+              "travelT": {
+               "type": "string",
+               "description": "통행시간(초)",
+               "properties": {}
+              },
+              "udType": {
+               "type": "string",
+               "description": "방향정보(0:정보없음, 1:상행, 2:하행)",
+               "properties": {}
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "전체 도로소통정보 조회",
+    "description": "대전시 도로소통 정보를 조회하여 통행속도, 통행시간, 소통등급 정보 등을 제공하는 기능",
+    "operationId": "getTrafficInfoAll",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "pageNo",
+     "description": "페이지번호",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "numOfRows",
+     "description": "한 페이지 결과 수",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  },
+  "/getTrafficInfo": {
+   "get": {
+    "responses": {
+     "1": {
+      "description": "시스템 에러가 발생했습니다."
+     },
+     "2": {
+      "description": "필수 요청 Parameter가 존재하지 않습니다."
+     },
+     "10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "numOfRows": {
+           "type": "string",
+           "description": "데이터 개수",
+           "properties": {}
+          },
+          "pageNo": {
+           "type": "string",
+           "description": "페이지 번호",
+           "properties": {}
+          },
+          "resultCode": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "resultMsg": {
+           "type": "string",
+           "description": "결과메시지",
+           "properties": {}
+          },
+          "totalCnt": {
+           "type": "string",
+           "description": "총 데이터 개수",
+           "properties": {}
+          }
+         }
+        },
+        "body": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "TRAFFIC-LIST": {
+           "type": "object",
+           "description": "TRAFFIC-LIST",
+           "properties": {
+            "TRAFFIC": {
+             "type": "object",
+             "description": "TRAFFIC",
+             "properties": {
+              "congestion": {
+               "type": "string",
+               "description": "혼잡코드(0:정보없음,1:소통원활,2:지체,3:정체)",
+               "properties": {}
+              },
+              "endNodeID": {
+               "type": "string",
+               "description": "끝노드ID",
+               "properties": {}
+              },
+              "endNodeName": {
+               "type": "string",
+               "description": "끝노드명",
+               "properties": {}
+              },
+              "linkCount": {
+               "type": "string",
+               "description": "정보제공 링크개수",
+               "properties": {}
+              },
+              "linkID": {
+               "type": "string",
+               "description": "링크ID",
+               "properties": {}
+              },
+              "linkLength": {
+               "type": "string",
+               "description": "링크의 길이(m)",
+               "properties": {}
+              },
+              "linkSqc": {
+               "type": "string",
+               "description": "링크정렬순번",
+               "properties": {}
+              },
+              "roadName": {
+               "type": "string",
+               "description": "도로명칭",
+               "properties": {}
+              },
+              "speed": {
+               "type": "string",
+               "description": "통행속도(Km/h)",
+               "properties": {}
+              },
+              "startNodeId": {
+               "type": "string",
+               "description": "시작노드ID",
+               "properties": {}
+              },
+              "startNodeName": {
+               "type": "string",
+               "description": "시작노드명",
+               "properties": {}
+              },
+              "travelT": {
+               "type": "string",
+               "description": "통행시간(초)",
+               "properties": {}
+              },
+              "udType": {
+               "type": "string",
+               "description": "방향정보(0:정보없음,1:상행,2:하행)",
+               "properties": {}
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "링크별 도로소통정보 조회",
+    "description": "대전시 도로소통 정보를 조회하며 통행속도, 통행시간, 소통등급 정보 등을 제공하는 기능",
+    "operationId": "getTrafficInfo",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "pageNo",
+     "description": "페이지번호",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "numOfRows",
+     "description": "한 페이지 결과 수",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "linkId",
+     "description": "링크ID",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  }
+ },
+ "definitions": {
+  "getTrafficInfoAll_response": {
+   "type": "object",
+   "properties": {
+    "header": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "numOfRows": {
+       "type": "string",
+       "description": "데이터 개수"
+      },
+      "pageNo": {
+       "type": "string",
+       "description": "페이지번호"
+      },
+      "resultCode": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "resultMsg": {
+       "type": "string",
+       "description": "결과메시지"
+      },
+      "totalCnt": {
+       "type": "string",
+       "description": "전체 데이터 개수"
+      }
+     }
+    },
+    "body": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "TRAFFIC-LIST": {
+       "type": "object",
+       "description": "TRAFFIC-LIST",
+       "properties": {
+        "TRAFFIC": {
+         "type": "object",
+         "description": "TRAFFIC",
+         "properties": {
+          "congestion": {
+           "type": "string",
+           "description": "혼잡코드(0:정보없음 1:소통원활 2:지체 3:정체)"
+          },
+          "endNodeID": {
+           "type": "string",
+           "description": "끝노드ID"
+          },
+          "endNodeName": {
+           "type": "string",
+           "description": "끝노드명"
+          },
+          "linkCount": {
+           "type": "string",
+           "description": "정보제공 링트개수"
+          },
+          "linkID": {
+           "type": "string",
+           "description": "링크ID"
+          },
+          "linkLength": {
+           "type": "string",
+           "description": "링크의 길이(m)"
+          },
+          "linkSqc": {
+           "type": "string",
+           "description": "링크정렬순번"
+          },
+          "roadName": {
+           "type": "string",
+           "description": "도로명칭"
+          },
+          "speed": {
+           "type": "string",
+           "description": "통행속도(Km/h)"
+          },
+          "startNodeId": {
+           "type": "string",
+           "description": "시작노드ID"
+          },
+          "startNodeName": {
+           "type": "string",
+           "description": "시작노드명"
+          },
+          "travelT": {
+           "type": "string",
+           "description": "통행시간(초)"
+          },
+          "udType": {
+           "type": "string",
+           "description": "방향정보(0:정보없음, 1:상행, 2:하행)"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "getTrafficInfo_response": {
+   "type": "object",
+   "properties": {
+    "header": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "numOfRows": {
+       "type": "string",
+       "description": "데이터 개수"
+      },
+      "pageNo": {
+       "type": "string",
+       "description": "페이지 번호"
+      },
+      "resultCode": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "resultMsg": {
+       "type": "string",
+       "description": "결과메시지"
+      },
+      "totalCnt": {
+       "type": "string",
+       "description": "총 데이터 개수"
+      }
+     }
+    },
+    "body": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "TRAFFIC-LIST": {
+       "type": "object",
+       "description": "TRAFFIC-LIST",
+       "properties": {
+        "TRAFFIC": {
+         "type": "object",
+         "description": "TRAFFIC",
+         "properties": {
+          "congestion": {
+           "type": "string",
+           "description": "혼잡코드(0:정보없음,1:소통원활,2:지체,3:정체)"
+          },
+          "endNodeID": {
+           "type": "string",
+           "description": "끝노드ID"
+          },
+          "endNodeName": {
+           "type": "string",
+           "description": "끝노드명"
+          },
+          "linkCount": {
+           "type": "string",
+           "description": "정보제공 링크개수"
+          },
+          "linkID": {
+           "type": "string",
+           "description": "링크ID"
+          },
+          "linkLength": {
+           "type": "string",
+           "description": "링크의 길이(m)"
+          },
+          "linkSqc": {
+           "type": "string",
+           "description": "링크정렬순번"
+          },
+          "roadName": {
+           "type": "string",
+           "description": "도로명칭"
+          },
+          "speed": {
+           "type": "string",
+           "description": "통행속도(Km/h)"
+          },
+          "startNodeId": {
+           "type": "string",
+           "description": "시작노드ID"
+          },
+          "startNodeName": {
+           "type": "string",
+           "description": "시작노드명"
+          },
+          "travelT": {
+           "type": "string",
+           "description": "통행시간(초)"
+          },
+          "udType": {
+           "type": "string",
+           "description": "방향정보(0:정보없음,1:상행,2:하행)"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

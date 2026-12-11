@@ -1,0 +1,216 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "description": "대전광역시 문화축제 정보 서비스는 대전시 내 다양한 문화행사와 축제에 관한 주요 정보를 제공합니다. 이 데이터에는 축제명, 주관기관, 축제 시작일 및 종료일 등 기본 일정과 운영 주체에 대한 세부 정보가 포함되어 있어 행사 계획과 참여 준비에 필수적입니다. 2025년 기준으로 대전0시축제, 대전사이언스페스티벌, 대전빵축제, 대전동구동락축제, 대전효문화뿌리축제, 대전서구아트페스티벌, 유성사계절축제, 유성국화축제, 대덕물빛축제 등 9개의 대표 축제가 선정되어 대전 전역에서 다양한 문화 체험과 관광 활동이 이루어지고 있습니다. 해당 자료는 축제의 운영 현황과 규모를 파악할 수 있어 축제 육성 정책 수립 및 관광 활성화에 활용되며, 시민과 관광객의 문화 참여를 증진하는 데 중요한 기초자료로 활용 될 수 있습니다.",
+  "version": "1.0.0",
+  "title": "대전광역시 문화축제 정보"
+ },
+ "host": "apis.data.go.kr/6300000/openapi2022/festv",
+ "basePath": "",
+ "schemes": [
+  "https",
+  "http"
+ ],
+ "paths": {
+  "/getfestv": {
+   "get": {
+    "responses": {
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "$ref": "#/definitions/header"
+        },
+        "body": {
+         "$ref": "#/definitions/body"
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     },
+     "C10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "C11": {
+      "description": "WRONG_APPROACH_ERROR"
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "대전광역시 축제 및 행사 안내",
+    "description": "대전광역시내 축제 및 행사 조회",
+    "operationId": "getfestv",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/json"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "pageNo",
+     "description": "페이지번호",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "numOfRows",
+     "description": "한 페이지 결과 수",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  }
+ },
+ "definitions": {
+  "header": {
+   "type": "object",
+   "properties": {
+    "resultCode": {
+     "type": "string",
+     "description": "결과코드"
+    },
+    "resultMsg": {
+     "type": "string",
+     "description": "결과메세지"
+    }
+   }
+  },
+  "body": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "$ref": "#/definitions/items"
+    },
+    "totalCount": {
+     "type": "string",
+     "description": "데이터 총 갯수"
+    }
+   }
+  },
+  "items": {
+   "type": "object",
+   "properties": {
+    "festvNm": {
+     "type": "string",
+     "description": "축제명"
+    },
+    "festvSumm": {
+     "type": "string",
+     "description": "축제 요약"
+    },
+    "festvTpic": {
+     "type": "string",
+     "description": "축제 주제"
+    },
+    "festvPrid": {
+     "type": "string",
+     "description": "축제 기간"
+    },
+    "festvPlcNm": {
+     "type": "string",
+     "description": "축제장소 명"
+    },
+    "festvHostNm": {
+     "type": "string",
+     "description": "축제 주최 명"
+    },
+    "svorgnNm": {
+     "type": "string",
+     "description": "주관기관 명"
+    },
+    "festvZip": {
+     "type": "string",
+     "description": "축제 우편번호"
+    },
+    "festvAddr": {
+     "type": "string",
+     "description": "축제 주소"
+    },
+    "festvDtlAddr": {
+     "type": "string",
+     "description": "축제 상세 주소"
+    },
+    "refadNo": {
+     "type": "string",
+     "description": "문의처 번호"
+    },
+    "hmpgAddr": {
+     "type": "string",
+     "description": "홈페이지 주소"
+    }
+   }
+  }
+ },
+ "swaggerOprtinVOs": [
+  {
+   "oprtinUrl": "http://bigdata.daejeon.go.kr/openapi2022/festv.do",
+   "oprtinNm": "대전광역시 축제 및 행사 안내",
+   "oprtinDc": "대전광역시내 축제 및 행사 조회",
+   "gwSvcNm": "getfestv",
+   "operationId": "getfestv",
+   "publicDataTyDetailCode": "PRDE02",
+   "reqList": [
+    {
+     "paramtrNm": "serviceKey",
+     "paramtrDc": "공공데이터포털에서 받은 인증키",
+     "paramtrBassValue": "-",
+     "paramtrTy": "string",
+     "paramtrDivision": "필수",
+     "ck": true
+    },
+    {
+     "paramtrNm": "pageNo",
+     "paramtrDc": "페이지번호",
+     "paramtrBassValue": "1",
+     "paramtrTy": "string",
+     "paramtrDivision": "필수",
+     "ck": true
+    },
+    {
+     "paramtrNm": "numOfRows",
+     "paramtrDc": "한 페이지 결과 수",
+     "paramtrBassValue": "10",
+     "paramtrTy": "string",
+     "paramtrDivision": "필수",
+     "ck": true
+    }
+   ],
+   "resList": [
+    {
+     "paramtrNm": "header",
+     "paramtrDc": "header",
+     "paramtrDefNm": "#/definitions/header",
+     "subDefNm": "header",
+     "paramtrTy": "object",
+     "paramtrDivision": "필수",
+     "ck": true
+    },
+    {
+     "paramtrNm": "body",
+     "paramtrDc": "body",
+     "paramtrDefNm": "#/definitions/body",
+     "subDefNm": "body",
+     "paramtrTy": "object",
+     "paramtrDivision": "필수",
+     "ck": true
+    }
+   ]
+  }
+ ]
+}

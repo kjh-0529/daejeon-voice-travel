@@ -27,11 +27,9 @@ All from [data.go.kr](https://www.data.go.kr). Each needs a free service key, is
 
 Checked on the data.go.kr detail pages on 2026-12-11. Terms can change; check each page before relying on it.
 
-## Open questions
+## Plan and decisions
 
-- **Transit routing.** The public APIs give stops, routes and arrivals, not door-to-door transfer paths. Options: a commercial routing API, or an approximate stop graph built from the route data.
-- **Speech stack.** Speech-to-text and text-to-speech, hosted or local, chosen by latency and cost.
-- **LLM.** Which model plans the route and writes the answer.
+Decisions so far, the architecture, the runtime environment and next steps are in [docs/plan.md](docs/plan.md). Background research on data, routing, speech and models is in [docs/research.md](docs/research.md).
 
 ## How we will know it works
 

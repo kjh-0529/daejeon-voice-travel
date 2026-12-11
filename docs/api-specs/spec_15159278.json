@@ -1,0 +1,350 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "description": "대전교통공사에서 운영 및 관리하고 있는 대전도시철도 1호선 전 역사에 대한 열차 운행 시각표 데이터를 제공합니다.\\n각 역별 상·하행 방향에 따른 첫차 및 막차 시각, 평일·휴일 등 운행 구분별 전체 열차 출발 시각 정보를 포함합니다.\\n본 데이터를 활용하면 실시간 도착 안내 앱, 대중교통 길찾기 서비스, 교통 편의 플랫폼 등 다양한 교통 관련 서비스 개발에 활용할 수 있으며, 시민들의 교통 이용 편의 향상과 대중교통 이용 활성화에 기여할 수 있습니다.\\n열차 운행 계획 변경 시 데이터가 갱신될 수 있으므로 최신 정보 반영 여부를 주기적으로 확인하시기 바랍니다.\\n\\n(본 데이터는 오픈API 형태로 제공되며, 데이터 활용을 위해서는 사전에 활용 신청을 완료하고 인증키를 발급받아야 합니다.)",
+  "version": "1.0.0",
+  "title": "대전교통공사_열차시각표 조회 서비스"
+ },
+ "host": "apis.data.go.kr/B554695/TimeTableSVC",
+ "basePath": "",
+ "schemes": [
+  "https",
+  "http"
+ ],
+ "paths": {
+  "/getAllTimeTable": {
+   "get": {
+    "responses": {
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "resultCode": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "resultMsg": {
+           "type": "string",
+           "description": "결과메세지",
+           "properties": {}
+          }
+         }
+        },
+        "body": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "items": {
+           "type": "object",
+           "description": "items",
+           "properties": {
+            "item": {
+             "type": "object",
+             "description": "item",
+             "properties": {
+              "dayType": {
+               "type": "string",
+               "description": "평일/휴일 구분",
+               "properties": {}
+              },
+              "drctType": {
+               "type": "string",
+               "description": "상행/하행 구분",
+               "properties": {}
+              },
+              "stNum": {
+               "type": "string",
+               "description": "역번호",
+               "properties": {}
+              },
+              "tmList": {
+               "type": "string",
+               "description": "열차출발시각",
+               "properties": {}
+              },
+              "tmZone": {
+               "type": "string",
+               "description": "시간대",
+               "properties": {}
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     },
+     "": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "전역시각표조회",
+    "description": "전 역사의 열차운행시각표 조회",
+    "operationId": "getAllTimeTable",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  },
+  "/getTimeTable": {
+   "get": {
+    "responses": {
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "resultCode": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "resultMsg": {
+           "type": "string",
+           "description": "결과메세지",
+           "properties": {}
+          }
+         }
+        },
+        "body": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "items": {
+           "type": "object",
+           "description": "items",
+           "properties": {
+            "item": {
+             "type": "object",
+             "description": "item",
+             "properties": {
+              "tmZone": {
+               "type": "string",
+               "description": "시간대",
+               "properties": {}
+              },
+              "dayType": {
+               "type": "string",
+               "description": "평일/휴일 구분",
+               "properties": {}
+              },
+              "drctType": {
+               "type": "string",
+               "description": "상행/하행 구분",
+               "properties": {}
+              },
+              "stNum": {
+               "type": "string",
+               "description": "역번호",
+               "properties": {}
+              },
+              "tmList": {
+               "type": "string",
+               "description": "열차출발시각",
+               "properties": {}
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "역별시각표조회",
+    "description": "특정역의 열차운행시각표 조회",
+    "operationId": "getTimeTable",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "stNum",
+     "description": "역번호",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "dayType",
+     "description": "평일/휴일 구분",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "drctType",
+     "description": "상행/하행 구분",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  }
+ },
+ "definitions": {
+  "getAllTimeTable_response": {
+   "type": "object",
+   "properties": {
+    "header": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "resultCode": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "resultMsg": {
+       "type": "string",
+       "description": "결과메세지"
+      }
+     }
+    },
+    "body": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "items": {
+       "type": "object",
+       "description": "items",
+       "properties": {
+        "item": {
+         "type": "object",
+         "description": "item",
+         "properties": {
+          "dayType": {
+           "type": "string",
+           "description": "평일/휴일 구분"
+          },
+          "drctType": {
+           "type": "string",
+           "description": "상행/하행 구분"
+          },
+          "stNum": {
+           "type": "string",
+           "description": "역번호"
+          },
+          "tmList": {
+           "type": "string",
+           "description": "열차출발시각"
+          },
+          "tmZone": {
+           "type": "string",
+           "description": "시간대"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "getTimeTable_response": {
+   "type": "object",
+   "properties": {
+    "header": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "resultCode": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "resultMsg": {
+       "type": "string",
+       "description": "결과메세지"
+      }
+     }
+    },
+    "body": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "items": {
+       "type": "object",
+       "description": "items",
+       "properties": {
+        "item": {
+         "type": "object",
+         "description": "item",
+         "properties": {
+          "tmZone": {
+           "type": "string",
+           "description": "시간대"
+          },
+          "dayType": {
+           "type": "string",
+           "description": "평일/휴일 구분"
+          },
+          "drctType": {
+           "type": "string",
+           "description": "상행/하행 구분"
+          },
+          "stNum": {
+           "type": "string",
+           "description": "역번호"
+          },
+          "tmList": {
+           "type": "string",
+           "description": "열차출발시각"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

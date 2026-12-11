@@ -1,0 +1,200 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "description": "대전광역시 문화관광(숙박정보) 데이터는 지역 내 주요 숙박 시설의 현황을 집중적으로 제공합니다. 호텔, 모텔, 게스트하우스, 펜션 등 다양한 유형의 숙박 시설이 행정 구역별로 분류되어 수록되어 있으며, 각 숙박 업소의 명칭, 위치, 연락처, 부대 시설 등 이용객에 필요한 실질적인 정보가 다각적으로 포함됩니다. 이 자료는 관광객은 물론 기업, 연구자, 행정기관 등 다양한 이용자에게 여행 경로 설계, 지역 산업 분석, 관광 자원 활용, 정책 기획 등 다방면에서 활용됩니다. 2022년 대전광역시 공공데이터 기업매칭 지원사업 개발 OpenAPI입니다.",
+  "version": "1.0.0",
+  "title": "대전광역시 문화관광(숙박정보)"
+ },
+ "host": "apis.data.go.kr/6300000/openapi2022/tourroms",
+ "basePath": "",
+ "schemes": [
+  "https",
+  "http"
+ ],
+ "paths": {
+  "/gettourroms": {
+   "get": {
+    "responses": {
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "header": {
+         "$ref": "#/definitions/header"
+        },
+        "body": {
+         "$ref": "#/definitions/body"
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     },
+     "C10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "C11": {
+      "description": "WRONG_APPROACH_ERROR"
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "문화시설 여행숙소 상세 정보를 조회",
+    "description": "문화시설 여행숙소 상세 정보를 조회 하는 API",
+    "operationId": "gettourroms",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/json"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "pageNo",
+     "description": "페이지번호",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "numOfRows",
+     "description": "한 페이지 결과 수",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  }
+ },
+ "definitions": {
+  "header": {
+   "type": "object",
+   "properties": {
+    "resultCode": {
+     "type": "string",
+     "description": "결과코드"
+    },
+    "resultMsg": {
+     "type": "string",
+     "description": "결과메세지"
+    }
+   }
+  },
+  "body": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "$ref": "#/definitions/items"
+    },
+    "totalCount": {
+     "type": "string",
+     "description": "데이터총갯수"
+    }
+   }
+  },
+  "items": {
+   "type": "object",
+   "properties": {
+    "romsNm": {
+     "type": "string",
+     "description": "숙소 명"
+    },
+    "romsZip": {
+     "type": "string",
+     "description": "숙소 우편번호"
+    },
+    "romsAddr": {
+     "type": "string",
+     "description": "숙소 주소"
+    },
+    "romsDtlAddr": {
+     "type": "string",
+     "description": "숙소 상세 주소"
+    },
+    "romsRefadNo": {
+     "type": "string",
+     "description": "숙소 문의처 번호"
+    },
+    "romsScl": {
+     "type": "string",
+     "description": "숙소 규모"
+    },
+    "romsHmpgAddr": {
+     "type": "string",
+     "description": "숙소 홈페이지 주소"
+    },
+    "romsSumm": {
+     "type": "string",
+     "description": "숙소 요약"
+    }
+   }
+  }
+ },
+ "swaggerOprtinVOs": [
+  {
+   "oprtinUrl": "http://bigdata.daejeon.go.kr/openapi2022/tourroms.do",
+   "oprtinNm": "문화시설 여행숙소 상세 정보를 조회",
+   "oprtinDc": "문화시설 여행숙소 상세 정보를 조회 하는 API",
+   "gwSvcNm": "gettourroms",
+   "operationId": "gettourroms",
+   "publicDataTyDetailCode": "PRDE02",
+   "reqList": [
+    {
+     "paramtrNm": "serviceKey",
+     "paramtrDc": "공공데이터포털에서 받은 인증키",
+     "paramtrBassValue": "-",
+     "paramtrTy": "string",
+     "paramtrDivision": "필수",
+     "ck": true
+    },
+    {
+     "paramtrNm": "pageNo",
+     "paramtrDc": "페이지번호",
+     "paramtrBassValue": "1",
+     "paramtrTy": "string",
+     "paramtrDivision": "필수",
+     "ck": true
+    },
+    {
+     "paramtrNm": "numOfRows",
+     "paramtrDc": "한 페이지 결과 수",
+     "paramtrBassValue": "10",
+     "paramtrTy": "string",
+     "paramtrDivision": "필수",
+     "ck": true
+    }
+   ],
+   "resList": [
+    {
+     "paramtrNm": "header",
+     "paramtrDc": "header",
+     "paramtrDefNm": "#/definitions/header",
+     "subDefNm": "header",
+     "paramtrTy": "object",
+     "paramtrDivision": "필수",
+     "ck": true
+    },
+    {
+     "paramtrNm": "body",
+     "paramtrDc": "body",
+     "paramtrDefNm": "#/definitions/body",
+     "subDefNm": "body",
+     "paramtrTy": "object",
+     "paramtrDivision": "필수",
+     "ck": true
+    }
+   ]
+  }
+ ]
+}

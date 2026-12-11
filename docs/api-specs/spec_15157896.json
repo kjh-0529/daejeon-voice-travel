@@ -1,0 +1,1280 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "description": "대전광역시 노선정보조회 서비스는 대전시 버스정보시스템에서 제공하는 통합 교통 데이터로서, 버스 노선별 경유 정류소 정보와 각 노선의 실시간 도착 예정 정보, 정류소별 기본 정보, 차량별 등록 정보 등을 포함합니다. 이 자료는 노선별 운행 경로와 정류소 위치, 운행 배차 간격 등 다양한 정보를 통해 대중교통 이용자들이 최적의 이동 계획을 세울 수 있도록 돕고 있습니다. 또한 교통 운영자는 이 데이터를 활용해 노선 조정, 차량 배치, 운행 효율 개선 및 정책 수립에 필요한 근거자료로 사용할 수 있습니다.",
+  "version": "1.0.0",
+  "title": "대전광역시_노선정보조회"
+ },
+ "host": "apis.data.go.kr/6300000/busRouteInfo",
+ "basePath": "",
+ "schemes": [
+  "https",
+  "http"
+ ],
+ "paths": {
+  "/getStaionByRouteAll": {
+   "get": {
+    "responses": {
+     "1": {
+      "description": "시스템 에러가 발생했습니다."
+     },
+     "2": {
+      "description": "필수 요청 Parameter가 존재하지 않습니다."
+     },
+     "10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "msgHeader": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "currentPage": {
+           "type": "string",
+           "description": "요청된 페이지",
+           "properties": {}
+          },
+          "headerCd": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "headerMsg": {
+           "type": "string",
+           "description": "결과메세지",
+           "properties": {}
+          },
+          "itemCnt": {
+           "type": "string",
+           "description": "결과값 총 수",
+           "properties": {}
+          },
+          "itemPageCnt": {
+           "type": "string",
+           "description": "결과 페이지 수",
+           "properties": {}
+          }
+         }
+        },
+        "msgBody": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "itemList": {
+           "type": "object",
+           "description": "itemList",
+           "properties": {
+            "BUSSTOP_ENG_NM": {
+             "type": "string",
+             "description": "정류소영문명",
+             "properties": {}
+            },
+            "BUSSTOP_NM": {
+             "type": "string",
+             "description": "정류소명",
+             "properties": {}
+            },
+            "BUSSTOP_SEQ": {
+             "type": "string",
+             "description": "경유정류소순번",
+             "properties": {}
+            },
+            "BUSSTOP_TP": {
+             "type": "string",
+             "description": "정류장 유형(1:기점 2: 종점 3: 일반)",
+             "properties": {}
+            },
+            "BUS_NODE_ID": {
+             "type": "string",
+             "description": "정류소ID",
+             "properties": {}
+            },
+            "BUS_STOP_ID": {
+             "type": "string",
+             "description": "정류소ARS-ID 대전(5), 광역(6)",
+             "properties": {}
+            },
+            "GPS_LATI": {
+             "type": "string",
+             "description": "정류소 위도좌표",
+             "properties": {}
+            },
+            "GPS_LONG": {
+             "type": "string",
+             "description": "정류소 경도좌표",
+             "properties": {}
+            },
+            "ROAD_NM": {
+             "type": "string",
+             "description": "도로명",
+             "properties": {}
+            },
+            "ROAD_NM_ADDR": {
+             "type": "string",
+             "description": "도로주소",
+             "properties": {}
+            },
+            "ROUTE_CD": {
+             "type": "string",
+             "description": "노선ID",
+             "properties": {}
+            },
+            "TOTAL_DIST": {
+             "type": "string",
+             "description": "누적거리",
+             "properties": {}
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "전체노선별경유정류소 정보 조회",
+    "description": "전체 노선에 대한 경유 정류소 리스트를 조회한다",
+    "operationId": "getStaionByRouteAll",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "reqPage",
+     "description": "요청페이지번호",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  },
+  "/getStaionByRoute": {
+   "get": {
+    "responses": {
+     "1": {
+      "description": "시스템 에러가 발생했습니다."
+     },
+     "2": {
+      "description": "필수 요청 Parameter가 존재하지 않습니다."
+     },
+     "10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "msgHeader": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "currentPage": {
+           "type": "string",
+           "description": "요청된 페이지",
+           "properties": {}
+          },
+          "headerCd": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "headerMsg": {
+           "type": "string",
+           "description": "결과메세지",
+           "properties": {}
+          },
+          "itemCnt": {
+           "type": "string",
+           "description": "결과값 총 수",
+           "properties": {}
+          },
+          "itemPageCnt": {
+           "type": "string",
+           "description": "결과 페이지 수",
+           "properties": {}
+          }
+         }
+        },
+        "msgBody": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "itemList": {
+           "type": "object",
+           "description": "itemList",
+           "properties": {
+            "TOTAL_DIST": {
+             "type": "string",
+             "description": "누적거리",
+             "properties": {}
+            },
+            "BUSSTOP_ENG_NM": {
+             "type": "string",
+             "description": "정류소영문명",
+             "properties": {}
+            },
+            "BUSSTOP_NM": {
+             "type": "string",
+             "description": "정류소명",
+             "properties": {}
+            },
+            "BUSSTOP_SEQ": {
+             "type": "string",
+             "description": "경유정류소순번",
+             "properties": {}
+            },
+            "BUSSTOP_TP": {
+             "type": "string",
+             "description": "정류장 유형(1:기점 2: 종점 3: 일반)",
+             "properties": {}
+            },
+            "BUS_NODE_ID": {
+             "type": "string",
+             "description": "정류소ID",
+             "properties": {}
+            },
+            "BUS_STOP_ID": {
+             "type": "string",
+             "description": "정류소ARS-ID 대전(5), 광역(6)",
+             "properties": {}
+            },
+            "GPS_LATI": {
+             "type": "string",
+             "description": "정류소 위도좌표",
+             "properties": {}
+            },
+            "GPS_LONG": {
+             "type": "string",
+             "description": "정류소 경도좌표",
+             "properties": {}
+            },
+            "ROAD_NM": {
+             "type": "string",
+             "description": "도로명",
+             "properties": {}
+            },
+            "ROAD_NM_ADDR": {
+             "type": "string",
+             "description": "도로명주소",
+             "properties": {}
+            },
+            "ROUTE_CD": {
+             "type": "string",
+             "description": "노선ID",
+             "properties": {}
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "노선별 경유정류소 정보 조회",
+    "description": "노선별 경유 정류소 정보를 조회한다",
+    "operationId": "getStaionByRoute",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "busRouteId",
+     "description": "노선의고유식별자",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  },
+  "/getRouteInfoAll": {
+   "get": {
+    "responses": {
+     "1": {
+      "description": "시스템 에러가 발생했습니다."
+     },
+     "2": {
+      "description": "필수 요청 Parameter가 존재하지 않습니다."
+     },
+     "10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "msgHeader": {
+         "type": "object",
+         "description": "결과코드",
+         "properties": {
+          "currentPage": {
+           "type": "string",
+           "description": "요청된 페이지",
+           "properties": {}
+          },
+          "headerCd": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "headerMsg": {
+           "type": "string",
+           "description": "결과메세지",
+           "properties": {}
+          },
+          "itemCnt": {
+           "type": "string",
+           "description": "결과값 총 수",
+           "properties": {}
+          },
+          "itemPageCnt": {
+           "type": "string",
+           "description": "결과 페이지 수",
+           "properties": {}
+          }
+         }
+        },
+        "msgBody": {
+         "type": "object",
+         "description": "결과메시지",
+         "properties": {
+          "itemList": {
+           "type": "object",
+           "description": "itemList",
+           "properties": {
+            "ALLO_INTERVAL": {
+             "type": "string",
+             "description": "배차간격",
+             "properties": {}
+            },
+            "ALLO_INTERVAL_SAT": {
+             "type": "string",
+             "description": "휴일배차간격",
+             "properties": {}
+            },
+            "ALLO_INTERVAL_SUN": {
+             "type": "string",
+             "description": "공휴일배차간격",
+             "properties": {}
+            },
+            "BUSSTOP_CNT": {
+             "type": "string",
+             "description": "정류장개수",
+             "properties": {}
+            },
+            "END_NODE_ID": {
+             "type": "string",
+             "description": "종점정류소ID(7자리)",
+             "properties": {}
+            },
+            "END_STOP_ID": {
+             "type": "string",
+             "description": "종점정류소ID(5자리)",
+             "properties": {}
+            },
+            "ORIGIN_END": {
+             "type": "string",
+             "description": "평일 기점 막차시간",
+             "properties": {}
+            },
+            "ORIGIN_END_SAT": {
+             "type": "string",
+             "description": "토요일 기점 막차시간",
+             "properties": {}
+            },
+            "ORIGIN_END_SUN": {
+             "type": "string",
+             "description": "일요일 종점 막차시간",
+             "properties": {}
+            },
+            "ORIGIN_START": {
+             "type": "string",
+             "description": "평일 기점 첫차시간",
+             "properties": {}
+            },
+            "ORIGIN_START_SAT": {
+             "type": "string",
+             "description": "토요일 기점 첫차시간",
+             "properties": {}
+            },
+            "ORIGIN_START_SUN": {
+             "type": "string",
+             "description": "일요일 기점 첫차시간",
+             "properties": {}
+            },
+            "ROUTE_CD": {
+             "type": "string",
+             "description": "노선ID",
+             "properties": {}
+            },
+            "ROUTE_NO": {
+             "type": "string",
+             "description": "노선명칭",
+             "properties": {}
+            },
+            "ROUTE_TP": {
+             "type": "string",
+             "description": "노선타입(1:급행, 2:간선,3:지선,4:외곽, 5:마을, 6:첨단)",
+             "properties": {}
+            },
+            "RUN_DIST_HALF": {
+             "type": "string",
+             "description": "반환지점 거리(KM)",
+             "properties": {}
+            },
+            "RUN_TM": {
+             "type": "string",
+             "description": "평균 운행시간",
+             "properties": {}
+            },
+            "START_NODE_ID": {
+             "type": "string",
+             "description": "기점정류소ID(7자리)",
+             "properties": {}
+            },
+            "START_STOP_ID": {
+             "type": "string",
+             "description": "기점정류소ID(5자리)",
+             "properties": {}
+            },
+            "TURN_END": {
+             "type": "string",
+             "description": "평일 반환지점 막차시간",
+             "properties": {}
+            },
+            "TURN_END_SAT": {
+             "type": "string",
+             "description": "토요일 반환지점 막차시간",
+             "properties": {}
+            },
+            "TURN_END_SUN": {
+             "type": "string",
+             "description": "일요일 반환지점 막차시간",
+             "properties": {}
+            },
+            "TURN_NODE_ID": {
+             "type": "string",
+             "description": "반환정류소ID(7자리)",
+             "properties": {}
+            },
+            "TURN_START": {
+             "type": "string",
+             "description": "평일 반환지점 첫차시간",
+             "properties": {}
+            },
+            "TURN_START_SAT": {
+             "type": "string",
+             "description": "토요일 반환지점 첫차시간",
+             "properties": {}
+            },
+            "TURN_START_SUN": {
+             "type": "string",
+             "description": "일요일 반환지점 첫차시간",
+             "properties": {}
+            },
+            "TURN_STOP_ID": {
+             "type": "string",
+             "description": "반환정류소ID(5자리)",
+             "properties": {}
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "전체 노선 기본정보 조회",
+    "description": "전체 노선에 대한 기본정보를 조회한다",
+    "operationId": "getRouteInfoAll",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "reqPage",
+     "description": "요청페이지번호",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  },
+  "/getRouteInfo": {
+   "get": {
+    "responses": {
+     "1": {
+      "description": "시스템 에러가 발생했습니다."
+     },
+     "2": {
+      "description": "필수 요청 Parameter가 존재하지 않습니다."
+     },
+     "10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "msgHeader": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "currentPage": {
+           "type": "string",
+           "description": "요청된 페이지",
+           "properties": {}
+          },
+          "headerCd": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "headerMsg": {
+           "type": "string",
+           "description": "결과메세지",
+           "properties": {}
+          },
+          "itemCnt": {
+           "type": "string",
+           "description": "결과값 총 수",
+           "properties": {}
+          },
+          "itemPageCnt": {
+           "type": "string",
+           "description": "결과 페이지 수",
+           "properties": {}
+          }
+         }
+        },
+        "msgBody": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "itemList": {
+           "type": "object",
+           "description": "itemList",
+           "properties": {
+            "TURN_STOP_ID": {
+             "type": "string",
+             "description": "반환정류소ID(5자리)",
+             "properties": {}
+            },
+            "ALLO_INTERVAL": {
+             "type": "string",
+             "description": "배차간격",
+             "properties": {}
+            },
+            "ALLO_INTERVAL_SAT": {
+             "type": "string",
+             "description": "휴일배차간격",
+             "properties": {}
+            },
+            "ALLO_INTERVAL_SUN": {
+             "type": "string",
+             "description": "공휴일배차간격",
+             "properties": {}
+            },
+            "BUSSTOP_CNT": {
+             "type": "string",
+             "description": "정류장개수",
+             "properties": {}
+            },
+            "END_NODE_ID": {
+             "type": "string",
+             "description": "종점정류소ID(7자리)",
+             "properties": {}
+            },
+            "END_STOP_ID": {
+             "type": "string",
+             "description": "종점정류소ID(5자리)",
+             "properties": {}
+            },
+            "ORIGIN_END": {
+             "type": "string",
+             "description": "평일 기점 막차시간",
+             "properties": {}
+            },
+            "ORIGIN_END_SAT": {
+             "type": "string",
+             "description": "토요일 기점 막차시간",
+             "properties": {}
+            },
+            "ORIGIN_END_SUN": {
+             "type": "string",
+             "description": "일요일 종점 막차시간",
+             "properties": {}
+            },
+            "ORIGIN_START": {
+             "type": "string",
+             "description": "평일 기점 첫차시간",
+             "properties": {}
+            },
+            "ORIGIN_START_SAT": {
+             "type": "string",
+             "description": "토요일 기점 첫차시간",
+             "properties": {}
+            },
+            "ORIGIN_START_SUN": {
+             "type": "string",
+             "description": "일요일 기점 첫차시간",
+             "properties": {}
+            },
+            "ROUTE_CD": {
+             "type": "string",
+             "description": "노선ID",
+             "properties": {}
+            },
+            "ROUTE_NO": {
+             "type": "string",
+             "description": "노선명칭",
+             "properties": {}
+            },
+            "ROUTE_TP": {
+             "type": "string",
+             "description": "노선타입(1:급행 2:간선,3:지선,4:외곽, 5:마을, 6:첨단)",
+             "properties": {}
+            },
+            "RUN_DIST_HALF": {
+             "type": "string",
+             "description": "반환지점 거리(KM)",
+             "properties": {}
+            },
+            "RUN_TM": {
+             "type": "string",
+             "description": "평균 운행시간",
+             "properties": {}
+            },
+            "START_NODE_ID": {
+             "type": "string",
+             "description": "기점정류소ID(7자리)",
+             "properties": {}
+            },
+            "START_STOP_ID": {
+             "type": "string",
+             "description": "기점정류소ID(5자리)",
+             "properties": {}
+            },
+            "TURN_END": {
+             "type": "string",
+             "description": "평일 반환지점 막차시간",
+             "properties": {}
+            },
+            "TURN_END_SAT": {
+             "type": "string",
+             "description": "토요일 반환지점 막차시간",
+             "properties": {}
+            },
+            "TURN_END_SUN": {
+             "type": "string",
+             "description": "일요일 반환지점 막차시간",
+             "properties": {}
+            },
+            "TURN_NODE_ID": {
+             "type": "string",
+             "description": "반환정류소ID(7자리)",
+             "properties": {}
+            },
+            "TURN_START": {
+             "type": "string",
+             "description": "평일 반환지점 첫차시간",
+             "properties": {}
+            },
+            "TURN_START_SAT": {
+             "type": "string",
+             "description": "토요일 반환지점 첫차시간",
+             "properties": {}
+            },
+            "TURN_START_SUN": {
+             "type": "string",
+             "description": "일요일 반환지점 첫차시간",
+             "properties": {}
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "노선별 기본정보 조회",
+    "description": "노선별 기본정보를 조회 한다",
+    "operationId": "getRouteInfo",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "busRouteId",
+     "description": "노선의고유식별자",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  }
+ },
+ "definitions": {
+  "getStaionByRouteAll_response": {
+   "type": "object",
+   "properties": {
+    "msgHeader": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "currentPage": {
+       "type": "string",
+       "description": "요청된 페이지"
+      },
+      "headerCd": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "headerMsg": {
+       "type": "string",
+       "description": "결과메세지"
+      },
+      "itemCnt": {
+       "type": "string",
+       "description": "결과값 총 수"
+      },
+      "itemPageCnt": {
+       "type": "string",
+       "description": "결과 페이지 수"
+      }
+     }
+    },
+    "msgBody": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "itemList": {
+       "type": "object",
+       "description": "itemList",
+       "properties": {
+        "BUSSTOP_ENG_NM": {
+         "type": "string",
+         "description": "정류소영문명"
+        },
+        "BUSSTOP_NM": {
+         "type": "string",
+         "description": "정류소명"
+        },
+        "BUSSTOP_SEQ": {
+         "type": "string",
+         "description": "경유정류소순번"
+        },
+        "BUSSTOP_TP": {
+         "type": "string",
+         "description": "정류장 유형(1:기점 2: 종점 3: 일반)"
+        },
+        "BUS_NODE_ID": {
+         "type": "string",
+         "description": "정류소ID"
+        },
+        "BUS_STOP_ID": {
+         "type": "string",
+         "description": "정류소ARS-ID 대전(5), 광역(6)"
+        },
+        "GPS_LATI": {
+         "type": "string",
+         "description": "정류소 위도좌표"
+        },
+        "GPS_LONG": {
+         "type": "string",
+         "description": "정류소 경도좌표"
+        },
+        "ROAD_NM": {
+         "type": "string",
+         "description": "도로명"
+        },
+        "ROAD_NM_ADDR": {
+         "type": "string",
+         "description": "도로주소"
+        },
+        "ROUTE_CD": {
+         "type": "string",
+         "description": "노선ID"
+        },
+        "TOTAL_DIST": {
+         "type": "string",
+         "description": "누적거리"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "getStaionByRoute_response": {
+   "type": "object",
+   "properties": {
+    "msgHeader": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "currentPage": {
+       "type": "string",
+       "description": "요청된 페이지"
+      },
+      "headerCd": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "headerMsg": {
+       "type": "string",
+       "description": "결과메세지"
+      },
+      "itemCnt": {
+       "type": "string",
+       "description": "결과값 총 수"
+      },
+      "itemPageCnt": {
+       "type": "string",
+       "description": "결과 페이지 수"
+      }
+     }
+    },
+    "msgBody": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "itemList": {
+       "type": "object",
+       "description": "itemList",
+       "properties": {
+        "TOTAL_DIST": {
+         "type": "string",
+         "description": "누적거리"
+        },
+        "BUSSTOP_ENG_NM": {
+         "type": "string",
+         "description": "정류소영문명"
+        },
+        "BUSSTOP_NM": {
+         "type": "string",
+         "description": "정류소명"
+        },
+        "BUSSTOP_SEQ": {
+         "type": "string",
+         "description": "경유정류소순번"
+        },
+        "BUSSTOP_TP": {
+         "type": "string",
+         "description": "정류장 유형(1:기점 2: 종점 3: 일반)"
+        },
+        "BUS_NODE_ID": {
+         "type": "string",
+         "description": "정류소ID"
+        },
+        "BUS_STOP_ID": {
+         "type": "string",
+         "description": "정류소ARS-ID 대전(5), 광역(6)"
+        },
+        "GPS_LATI": {
+         "type": "string",
+         "description": "정류소 위도좌표"
+        },
+        "GPS_LONG": {
+         "type": "string",
+         "description": "정류소 경도좌표"
+        },
+        "ROAD_NM": {
+         "type": "string",
+         "description": "도로명"
+        },
+        "ROAD_NM_ADDR": {
+         "type": "string",
+         "description": "도로명주소"
+        },
+        "ROUTE_CD": {
+         "type": "string",
+         "description": "노선ID"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "getRouteInfoAll_response": {
+   "type": "object",
+   "properties": {
+    "msgHeader": {
+     "type": "object",
+     "description": "결과코드",
+     "properties": {
+      "currentPage": {
+       "type": "string",
+       "description": "요청된 페이지"
+      },
+      "headerCd": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "headerMsg": {
+       "type": "string",
+       "description": "결과메세지"
+      },
+      "itemCnt": {
+       "type": "string",
+       "description": "결과값 총 수"
+      },
+      "itemPageCnt": {
+       "type": "string",
+       "description": "결과 페이지 수"
+      }
+     }
+    },
+    "msgBody": {
+     "type": "object",
+     "description": "결과메시지",
+     "properties": {
+      "itemList": {
+       "type": "object",
+       "description": "itemList",
+       "properties": {
+        "ALLO_INTERVAL": {
+         "type": "string",
+         "description": "배차간격"
+        },
+        "ALLO_INTERVAL_SAT": {
+         "type": "string",
+         "description": "휴일배차간격"
+        },
+        "ALLO_INTERVAL_SUN": {
+         "type": "string",
+         "description": "공휴일배차간격"
+        },
+        "BUSSTOP_CNT": {
+         "type": "string",
+         "description": "정류장개수"
+        },
+        "END_NODE_ID": {
+         "type": "string",
+         "description": "종점정류소ID(7자리)"
+        },
+        "END_STOP_ID": {
+         "type": "string",
+         "description": "종점정류소ID(5자리)"
+        },
+        "ORIGIN_END": {
+         "type": "string",
+         "description": "평일 기점 막차시간"
+        },
+        "ORIGIN_END_SAT": {
+         "type": "string",
+         "description": "토요일 기점 막차시간"
+        },
+        "ORIGIN_END_SUN": {
+         "type": "string",
+         "description": "일요일 종점 막차시간"
+        },
+        "ORIGIN_START": {
+         "type": "string",
+         "description": "평일 기점 첫차시간"
+        },
+        "ORIGIN_START_SAT": {
+         "type": "string",
+         "description": "토요일 기점 첫차시간"
+        },
+        "ORIGIN_START_SUN": {
+         "type": "string",
+         "description": "일요일 기점 첫차시간"
+        },
+        "ROUTE_CD": {
+         "type": "string",
+         "description": "노선ID"
+        },
+        "ROUTE_NO": {
+         "type": "string",
+         "description": "노선명칭"
+        },
+        "ROUTE_TP": {
+         "type": "string",
+         "description": "노선타입(1:급행, 2:간선,3:지선,4:외곽, 5:마을, 6:첨단)"
+        },
+        "RUN_DIST_HALF": {
+         "type": "string",
+         "description": "반환지점 거리(KM)"
+        },
+        "RUN_TM": {
+         "type": "string",
+         "description": "평균 운행시간"
+        },
+        "START_NODE_ID": {
+         "type": "string",
+         "description": "기점정류소ID(7자리)"
+        },
+        "START_STOP_ID": {
+         "type": "string",
+         "description": "기점정류소ID(5자리)"
+        },
+        "TURN_END": {
+         "type": "string",
+         "description": "평일 반환지점 막차시간"
+        },
+        "TURN_END_SAT": {
+         "type": "string",
+         "description": "토요일 반환지점 막차시간"
+        },
+        "TURN_END_SUN": {
+         "type": "string",
+         "description": "일요일 반환지점 막차시간"
+        },
+        "TURN_NODE_ID": {
+         "type": "string",
+         "description": "반환정류소ID(7자리)"
+        },
+        "TURN_START": {
+         "type": "string",
+         "description": "평일 반환지점 첫차시간"
+        },
+        "TURN_START_SAT": {
+         "type": "string",
+         "description": "토요일 반환지점 첫차시간"
+        },
+        "TURN_START_SUN": {
+         "type": "string",
+         "description": "일요일 반환지점 첫차시간"
+        },
+        "TURN_STOP_ID": {
+         "type": "string",
+         "description": "반환정류소ID(5자리)"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "getRouteInfo_response": {
+   "type": "object",
+   "properties": {
+    "msgHeader": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "currentPage": {
+       "type": "string",
+       "description": "요청된 페이지"
+      },
+      "headerCd": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "headerMsg": {
+       "type": "string",
+       "description": "결과메세지"
+      },
+      "itemCnt": {
+       "type": "string",
+       "description": "결과값 총 수"
+      },
+      "itemPageCnt": {
+       "type": "string",
+       "description": "결과 페이지 수"
+      }
+     }
+    },
+    "msgBody": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "itemList": {
+       "type": "object",
+       "description": "itemList",
+       "properties": {
+        "TURN_STOP_ID": {
+         "type": "string",
+         "description": "반환정류소ID(5자리)"
+        },
+        "ALLO_INTERVAL": {
+         "type": "string",
+         "description": "배차간격"
+        },
+        "ALLO_INTERVAL_SAT": {
+         "type": "string",
+         "description": "휴일배차간격"
+        },
+        "ALLO_INTERVAL_SUN": {
+         "type": "string",
+         "description": "공휴일배차간격"
+        },
+        "BUSSTOP_CNT": {
+         "type": "string",
+         "description": "정류장개수"
+        },
+        "END_NODE_ID": {
+         "type": "string",
+         "description": "종점정류소ID(7자리)"
+        },
+        "END_STOP_ID": {
+         "type": "string",
+         "description": "종점정류소ID(5자리)"
+        },
+        "ORIGIN_END": {
+         "type": "string",
+         "description": "평일 기점 막차시간"
+        },
+        "ORIGIN_END_SAT": {
+         "type": "string",
+         "description": "토요일 기점 막차시간"
+        },
+        "ORIGIN_END_SUN": {
+         "type": "string",
+         "description": "일요일 종점 막차시간"
+        },
+        "ORIGIN_START": {
+         "type": "string",
+         "description": "평일 기점 첫차시간"
+        },
+        "ORIGIN_START_SAT": {
+         "type": "string",
+         "description": "토요일 기점 첫차시간"
+        },
+        "ORIGIN_START_SUN": {
+         "type": "string",
+         "description": "일요일 기점 첫차시간"
+        },
+        "ROUTE_CD": {
+         "type": "string",
+         "description": "노선ID"
+        },
+        "ROUTE_NO": {
+         "type": "string",
+         "description": "노선명칭"
+        },
+        "ROUTE_TP": {
+         "type": "string",
+         "description": "노선타입(1:급행 2:간선,3:지선,4:외곽, 5:마을, 6:첨단)"
+        },
+        "RUN_DIST_HALF": {
+         "type": "string",
+         "description": "반환지점 거리(KM)"
+        },
+        "RUN_TM": {
+         "type": "string",
+         "description": "평균 운행시간"
+        },
+        "START_NODE_ID": {
+         "type": "string",
+         "description": "기점정류소ID(7자리)"
+        },
+        "START_STOP_ID": {
+         "type": "string",
+         "description": "기점정류소ID(5자리)"
+        },
+        "TURN_END": {
+         "type": "string",
+         "description": "평일 반환지점 막차시간"
+        },
+        "TURN_END_SAT": {
+         "type": "string",
+         "description": "토요일 반환지점 막차시간"
+        },
+        "TURN_END_SUN": {
+         "type": "string",
+         "description": "일요일 반환지점 막차시간"
+        },
+        "TURN_NODE_ID": {
+         "type": "string",
+         "description": "반환정류소ID(7자리)"
+        },
+        "TURN_START": {
+         "type": "string",
+         "description": "평일 반환지점 첫차시간"
+        },
+        "TURN_START_SAT": {
+         "type": "string",
+         "description": "토요일 반환지점 첫차시간"
+        },
+        "TURN_START_SUN": {
+         "type": "string",
+         "description": "일요일 반환지점 첫차시간"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
