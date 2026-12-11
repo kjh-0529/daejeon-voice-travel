@@ -12,7 +12,7 @@ Last updated: 2026-12-11.
 - **Estimates are labelled as estimates.** Travel times from our router are approximate, and the answer says so.
 - **Prototype first.** It runs on CPU and is demonstrated inside the company network.
 - **Measure, don't guess.** Before each measurement we write down a prediction, then compare.
-- **Code workflow.** For every piece of code: (1) Claude explains the feature that is needed, (2) the person implements it first, (3) Claude reviews it, fixes it and hardens its security. Agreed on 2026-12-11; code written before that date was drafted by Claude.
+- **Code workflow.** For every piece of code: (1) Claude explains the feature that is needed, (2) the person implements it first, (3) Claude reviews it, fixes it and hardens its security.
 
 ## Decisions
 
