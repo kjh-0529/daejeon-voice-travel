@@ -5,7 +5,8 @@
 Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated at the end of each day.
 
 - Status: ✅ done · 🔄 in progress · ⬜ planned · ⚠️ blocked
-- Owner: **Me** = the person (runs things on the server, applies for keys, checks by hand), **C** = Claude (code, docs, analysis), **Both** = explained, then decided together
+- Owner: **Me** = the person (runs things on the server, applies for keys, checks by hand), **C** = Claude (docs, analysis), **Both** = explained, then decided together
+- Code tasks marked **C** follow the code workflow in [plan.md](plan.md): Claude explains the feature, the person implements it first, Claude reviews, fixes and hardens it
 
 ## Overall progress
 
