@@ -1,0 +1,568 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "description": "대전광역시 정류소별 도착정보 조회 서비스는 대전시 버스정보시스템에서 제공하는 실시간 버스 도착 예정 정보와 정류소 기본 정보, 노선 정보, 운수사 및 차량별 운행 현황을 통합한 자료입니다. 이 서비스는 정류장 별 버스 도착 시각과 예상 소요 시간을 정확하게 안내하여 시민들의 대중교통 이용 편의를 크게 개선하며, 버스 운행 패턴 및 운행 상태에 기반한 데이터를 통해 정시성과 신뢰성을 높이고 있습니다. 해당 데이터는 대중교통 운영 효율화와 도시 교통 문제 해결에 중요한 기초자료로 활용되며, 스마트 시티 구축 및 대중교통 활성화 정책 수립에 사용 될 수 있습니다.",
+  "version": "1.0.0",
+  "title": "대전광역시_정류소별 도착정보 조회"
+ },
+ "host": "apis.data.go.kr/6300000/arrive",
+ "basePath": "",
+ "schemes": [
+  "https",
+  "http"
+ ],
+ "paths": {
+  "/getArrInfoByStopID": {
+   "get": {
+    "responses": {
+     "1": {
+      "description": "시스템 에러가 발생했습니다."
+     },
+     "2": {
+      "description": "필수 요청 Parameter가 존재하지 않습니다."
+     },
+     "10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "msgHeader": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "itemPageCnt": {
+           "type": "string",
+           "description": "결과 페이지 수",
+           "properties": {}
+          },
+          "currentPage": {
+           "type": "string",
+           "description": "요청된 페이지",
+           "properties": {}
+          },
+          "headerCd": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "headerMsg": {
+           "type": "string",
+           "description": "결과메세지",
+           "properties": {}
+          },
+          "itemCnt": {
+           "type": "string",
+           "description": "결과값 총 수",
+           "properties": {}
+          }
+         }
+        },
+        "msgBody": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "itemList": {
+           "type": "object",
+           "description": "itemList",
+           "properties": {
+            "BUS_NODE_ID": {
+             "type": "string",
+             "description": "요청 정류소 ID(7자리)",
+             "properties": {}
+            },
+            "BUS_STOP_ID": {
+             "type": "string",
+             "description": "요청 정류소 ID(5자리)",
+             "properties": {}
+            },
+            "CAR_REG_NO": {
+             "type": "string",
+             "description": "차량번호",
+             "properties": {}
+            },
+            "DESTINATION": {
+             "type": "string",
+             "description": "종점",
+             "properties": {}
+            },
+            "EXTIME_MIN": {
+             "type": "string",
+             "description": "도착예정시간(분)",
+             "properties": {}
+            },
+            "EXTIME_SEC": {
+             "type": "string",
+             "description": "도착예정시간(초)",
+             "properties": {}
+            },
+            "INFO_OFFER_TM": {
+             "type": "string",
+             "description": "정보생성시간",
+             "properties": {}
+            },
+            "LAST_CAT": {
+             "type": "string",
+             "description": "첫차 막차(1: 첫차 2:막차 3:일반)",
+             "properties": {}
+            },
+            "LAST_STOP_ID": {
+             "type": "string",
+             "description": "최근 통과 정류소ID(5자리)",
+             "properties": {}
+            },
+            "MSG_TP": {
+             "type": "string",
+             "description": "메시지유형 '01'도착, '02' 출발, '03' 몇분후 도착 '04' 교차로 통과 '06 진입중  '07 차고지 운행대기중",
+             "properties": {}
+            },
+            "ROUTE_CD": {
+             "type": "string",
+             "description": "노선ID",
+             "properties": {}
+            },
+            "ROUTE_NO": {
+             "type": "string",
+             "description": "노선번호",
+             "properties": {}
+            },
+            "ROUTE_TP": {
+             "type": "string",
+             "description": "노선 타입(1:급행 2:간선 3:지선 4:외곽 5:마을 6:첨단)",
+             "properties": {}
+            },
+            "STATUS_POS": {
+             "type": "string",
+             "description": "잔여정류장 수",
+             "properties": {}
+            },
+            "STOP_NAME": {
+             "type": "string",
+             "description": "최근 통과 정류소 명칭",
+             "properties": {}
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "정류소ID별 도착예정 정보 조회",
+    "description": "정류소ID(7자리)별 도착예정정보를 조회 한다",
+    "operationId": "getArrInfoByStopID",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "BusStopID",
+     "description": "정류소ID(7자리)",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  },
+  "/getArrInfoByUid": {
+   "get": {
+    "responses": {
+     "1": {
+      "description": "시스템 에러가 발생했습니다."
+     },
+     "2": {
+      "description": "필수 요청 Parameter가 존재하지 않습니다."
+     },
+     "10": {
+      "description": "INVALID_REQUEST_PARAMETER_ERROR"
+     },
+     "200": {
+      "description": "성공",
+      "schema": {
+       "type": "object",
+       "properties": {
+        "msgHeader": {
+         "type": "object",
+         "description": "header",
+         "properties": {
+          "itemPageCnt": {
+           "type": "string",
+           "description": "결과 페이지 수",
+           "properties": {}
+          },
+          "currentPage": {
+           "type": "string",
+           "description": "요청된 페이지",
+           "properties": {}
+          },
+          "headerCd": {
+           "type": "string",
+           "description": "결과코드",
+           "properties": {}
+          },
+          "headerMsg": {
+           "type": "string",
+           "description": "결과메세지",
+           "properties": {}
+          },
+          "itemCnt": {
+           "type": "string",
+           "description": "결과값 총 수",
+           "properties": {}
+          }
+         }
+        },
+        "msgBody": {
+         "type": "object",
+         "description": "body",
+         "properties": {
+          "itemList": {
+           "type": "object",
+           "description": "itemList",
+           "properties": {
+            "BUS_NODE_ID": {
+             "type": "string",
+             "description": "요청 정류소 ID(7자리)",
+             "properties": {}
+            },
+            "BUS_STOP_ID": {
+             "type": "string",
+             "description": "요청 정류소 ID 대전(5), 광역(6)",
+             "properties": {}
+            },
+            "CAR_REG_NO": {
+             "type": "string",
+             "description": "차량번호",
+             "properties": {}
+            },
+            "DESTINATION": {
+             "type": "string",
+             "description": "종점",
+             "properties": {}
+            },
+            "EXTIME_MIN": {
+             "type": "string",
+             "description": "도착예정시간(분)",
+             "properties": {}
+            },
+            "EXTIME_SEC": {
+             "type": "string",
+             "description": "도착예정시간(초)",
+             "properties": {}
+            },
+            "INFO_OFFER_TM": {
+             "type": "string",
+             "description": "정보생성시간",
+             "properties": {}
+            },
+            "LAST_CAT": {
+             "type": "string",
+             "description": "첫차 막차(1: 첫차 2:막차 3:일반)",
+             "properties": {}
+            },
+            "LAST_STOP_ID": {
+             "type": "string",
+             "description": "최근 통과 정류소ID(5자리)",
+             "properties": {}
+            },
+            "MSG_TP": {
+             "type": "string",
+             "description": "메시지유형",
+             "properties": {}
+            },
+            "ROUTE_CD": {
+             "type": "string",
+             "description": "노선ID",
+             "properties": {}
+            },
+            "ROUTE_NO": {
+             "type": "string",
+             "description": "노선번호",
+             "properties": {}
+            },
+            "ROUTE_TP": {
+             "type": "string",
+             "description": "노선 타입(1:급행 2:간선 3:지선 4:외곽 5:마을 6:첨단)",
+             "properties": {}
+            },
+            "STATUS_POS": {
+             "type": "string",
+             "description": "잔여정류장 수",
+             "properties": {}
+            },
+            "STOP_NAME": {
+             "type": "string",
+             "description": "최근 통과 정류소 명칭",
+             "properties": {}
+            }
+           }
+          }
+         }
+        }
+       },
+       "xml": {
+        "name": "response"
+       }
+      }
+     }
+    },
+    "tags": [
+     "API 목록"
+    ],
+    "summary": "ARS-ID별 도착예정 정보 조회",
+    "description": "ARS-ID(5자리)별 도착예정정보를 조회 한다",
+    "operationId": "getArrInfoByUid",
+    "consumes": [
+     "application/json"
+    ],
+    "produces": [
+     "application/xml"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "serviceKey",
+     "description": "공공데이터포털에서 받은 인증키",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    },
+    {
+     "name": "arsId",
+     "description": "정류소ID(5자리)",
+     "type": "string",
+     "required": true,
+     "in": "query"
+    }
+   ]
+  }
+ },
+ "definitions": {
+  "getArrInfoByStopID_response": {
+   "type": "object",
+   "properties": {
+    "msgHeader": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "itemPageCnt": {
+       "type": "string",
+       "description": "결과 페이지 수"
+      },
+      "currentPage": {
+       "type": "string",
+       "description": "요청된 페이지"
+      },
+      "headerCd": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "headerMsg": {
+       "type": "string",
+       "description": "결과메세지"
+      },
+      "itemCnt": {
+       "type": "string",
+       "description": "결과값 총 수"
+      }
+     }
+    },
+    "msgBody": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "itemList": {
+       "type": "object",
+       "description": "itemList",
+       "properties": {
+        "BUS_NODE_ID": {
+         "type": "string",
+         "description": "요청 정류소 ID(7자리)"
+        },
+        "BUS_STOP_ID": {
+         "type": "string",
+         "description": "요청 정류소 ID(5자리)"
+        },
+        "CAR_REG_NO": {
+         "type": "string",
+         "description": "차량번호"
+        },
+        "DESTINATION": {
+         "type": "string",
+         "description": "종점"
+        },
+        "EXTIME_MIN": {
+         "type": "string",
+         "description": "도착예정시간(분)"
+        },
+        "EXTIME_SEC": {
+         "type": "string",
+         "description": "도착예정시간(초)"
+        },
+        "INFO_OFFER_TM": {
+         "type": "string",
+         "description": "정보생성시간"
+        },
+        "LAST_CAT": {
+         "type": "string",
+         "description": "첫차 막차(1: 첫차 2:막차 3:일반)"
+        },
+        "LAST_STOP_ID": {
+         "type": "string",
+         "description": "최근 통과 정류소ID(5자리)"
+        },
+        "MSG_TP": {
+         "type": "string",
+         "description": "메시지유형 '01'도착, '02' 출발, '03' 몇분후 도착 '04' 교차로 통과 '06 진입중  '07 차고지 운행대기중"
+        },
+        "ROUTE_CD": {
+         "type": "string",
+         "description": "노선ID"
+        },
+        "ROUTE_NO": {
+         "type": "string",
+         "description": "노선번호"
+        },
+        "ROUTE_TP": {
+         "type": "string",
+         "description": "노선 타입(1:급행 2:간선 3:지선 4:외곽 5:마을 6:첨단)"
+        },
+        "STATUS_POS": {
+         "type": "string",
+         "description": "잔여정류장 수"
+        },
+        "STOP_NAME": {
+         "type": "string",
+         "description": "최근 통과 정류소 명칭"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "getArrInfoByUid_response": {
+   "type": "object",
+   "properties": {
+    "msgHeader": {
+     "type": "object",
+     "description": "header",
+     "properties": {
+      "itemPageCnt": {
+       "type": "string",
+       "description": "결과 페이지 수"
+      },
+      "currentPage": {
+       "type": "string",
+       "description": "요청된 페이지"
+      },
+      "headerCd": {
+       "type": "string",
+       "description": "결과코드"
+      },
+      "headerMsg": {
+       "type": "string",
+       "description": "결과메세지"
+      },
+      "itemCnt": {
+       "type": "string",
+       "description": "결과값 총 수"
+      }
+     }
+    },
+    "msgBody": {
+     "type": "object",
+     "description": "body",
+     "properties": {
+      "itemList": {
+       "type": "object",
+       "description": "itemList",
+       "properties": {
+        "BUS_NODE_ID": {
+         "type": "string",
+         "description": "요청 정류소 ID(7자리)"
+        },
+        "BUS_STOP_ID": {
+         "type": "string",
+         "description": "요청 정류소 ID 대전(5), 광역(6)"
+        },
+        "CAR_REG_NO": {
+         "type": "string",
+         "description": "차량번호"
+        },
+        "DESTINATION": {
+         "type": "string",
+         "description": "종점"
+        },
+        "EXTIME_MIN": {
+         "type": "string",
+         "description": "도착예정시간(분)"
+        },
+        "EXTIME_SEC": {
+         "type": "string",
+         "description": "도착예정시간(초)"
+        },
+        "INFO_OFFER_TM": {
+         "type": "string",
+         "description": "정보생성시간"
+        },
+        "LAST_CAT": {
+         "type": "string",
+         "description": "첫차 막차(1: 첫차 2:막차 3:일반)"
+        },
+        "LAST_STOP_ID": {
+         "type": "string",
+         "description": "최근 통과 정류소ID(5자리)"
+        },
+        "MSG_TP": {
+         "type": "string",
+         "description": "메시지유형"
+        },
+        "ROUTE_CD": {
+         "type": "string",
+         "description": "노선ID"
+        },
+        "ROUTE_NO": {
+         "type": "string",
+         "description": "노선번호"
+        },
+        "ROUTE_TP": {
+         "type": "string",
+         "description": "노선 타입(1:급행 2:간선 3:지선 4:외곽 5:마을 6:첨단)"
+        },
+        "STATUS_POS": {
+         "type": "string",
+         "description": "잔여정류장 수"
+        },
+        "STOP_NAME": {
+         "type": "string",
+         "description": "최근 통과 정류소 명칭"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

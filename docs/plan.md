@@ -1,0 +1,97 @@
+# Plan and decisions
+
+[한국어](plan.ko.md)
+
+This project is built by a person and Claude together. Every step is explained and agreed before the next one starts, so this page records what was decided, why, and what is still open. Background facts are in [research.md](research.md).
+
+Last updated: 2026-12-11.
+
+## Principles
+
+- **The LLM never invents transit facts.** Stops, routes and times come only from our router and the public data. The LLM chooses places and writes the answer.
+- **Estimates are labelled as estimates.** Travel times from our router are approximate, and the answer says so.
+- **Prototype first.** It runs on CPU and is demonstrated inside the company network.
+- **Measure, don't guess.** Before each measurement we write down a prediction, then compare.
+
+## Decisions
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| 1 | 2026-12-11 | Topic: a voice-first travel assistant for Daejeon | Chosen from five candidates; fits two weeks and uses free public data |
+| 2 | 2026-12-11 | Separate repository, not tied to earlier HPC work | Different kind of project |
+| 3 | 2026-12-11 | Transit routing: **build our own approximate router** (option A) | Public APIs have no transfer routing. Daejeon bus data has stop order, coordinates, headways and run times, enough to estimate. Free and explainable. A commercial routing API can replace it later behind the same interface |
+| 4 | 2026-12-11 | Interaction: **push-to-talk** | A trip request is one question and one answer; live, interruptible conversation can come later |
+| 5 | 2026-12-11 | Speech-to-text: **Whisper large-v3-turbo** via faster-whisper | Pretrained, Korean supported, MIT licence. No training needed to start; place names are handled by a hint-word list and fuzzy matching against our place database |
+| 6 | 2026-12-11 | Text-to-speech: **MeloTTS-Korean** | Korean-specific, light, MIT licence |
+| 7 | 2026-12-11 | Hardware: **CPU only** (company private server) | Prototype. An internal GPU environment exists for training if ever needed, but it cannot be reached by users |
+| 8 | 2026-12-11 | Client: **mobile web**, not a native app | No install or store review; a link is enough for a demo |
+| 9 | 2026-12-11 | Demo **inside the company network** | The server is internal |
+
+## Architecture (draft)
+
+```mermaid
+flowchart LR
+    phone["Phone browser<br/>(company network, HTTPS)"] -- audio --> api
+    subgraph server["CPU server"]
+        api["Web backend"] --> stt["STT<br/>Whisper turbo"]
+        stt --> agent["LLM agent"]
+        agent <--> places["Place search<br/>(local DB)"]
+        agent <--> router["Transit router<br/>(bus + subway graph)"]
+        agent <--> live["Live arrivals,<br/>weather"]
+        agent --> tts["TTS<br/>MeloTTS"]
+        tts --> api
+    end
+    api -- "text + audio" --> phone
+    sync["Daily sync job"] --> places
+    sync --> router
+    publicdata[("data.go.kr")] --> sync
+    publicdata --> live
+```
+
+- **Daily sync job:** downloads Daejeon places from TourAPI and the bus and subway network into a local database. TourAPI allows only 1,000 calls a day, so user requests never call it directly.
+- **Transit router:** a graph of stops. Ride time is estimated from each route's average run time and distance, waiting time from half the headway, walking from straight-line distance between nearby stops.
+- **Live calls per request:** only bus arrivals and weather.
+
+## Runtime environment
+
+A company private server, used as a CPU-only virtual machine.
+
+| Item | Value | What it means for us |
+|---|---|---|
+| CPU | 60 vCPU, 4 sockets × 15 cores, 4 NUMA nodes, Intel Ivy Bridge (2014) | Many cores, but an old generation |
+| CPU instructions | AVX only; no AVX2, FMA or AVX-512 | Most AI libraries are tuned for AVX2, so expect slower inference; some prebuilt binaries may not run and need building on the server. LLM inference may run faster pinned to one socket |
+| Memory | 93 GB | Enough for every model we consider |
+| Disk (`/home`) | 18 GB free, shared | Keep models and caches inside the project folder; budget about 7 GB |
+| OS | Rocky Linux 8.10, glibc 2.28 | Current Python wheels install |
+| System Python | 3.6.8 | Too old; a separate Python 3.11 is needed. The system one stays untouched |
+| Build tools | gcc 8.5, cmake 3.26 | gcc may be too old for recent llama.cpp; a newer gcc toolset is the fallback |
+| Network | Reaches Hugging Face, PyPI and GitHub | Models and packages download directly |
+
+Done so far:
+- A personal (non-shared) account, without sudo. Sudo will be granted only if a step truly needs it.
+- A project folder in that account's home, mode `700` (owner only), because the service key will live there.
+
+### Installing Python 3.11 (open: uv or dnf)
+
+| Option | Needs sudo | Pros | Cons |
+|---|---|---|---|
+| **uv** | No | One binary; downloads a prebuilt Python in a minute or two; also creates the virtual environment and installs packages, faster than pip; everything stays in the project folder and is removed by deleting it | Newer tool (since 2024); an outside binary from GitHub, which a company security policy may not allow |
+| `sudo dnf install python3.11` | Yes | The standard Rocky package; the OS manages security updates | Installed system-wide; may need IT approval |
+| Miniconda / Anaconda | No | Common in data work | Heavy for an 18 GB disk; Anaconda's default channel needs a paid licence for larger companies (Miniforge avoids this) |
+| Build from source (pyenv) | In practice yes | Any version | Needs development libraries (sudo), slow, error-prone |
+
+Recommendation: **uv** for this prototype, unless company policy forbids outside binaries; then **dnf**. Either way the virtual environment and packages live in the project folder.
+
+## Next steps
+
+1. Install Python 3.11 (option above) and create the project's virtual environment.
+2. **Measure on the server.** Whisper turbo and small: time and character error rate on Korean speech. A small open LLM (Qwen3-4B, 4-bit, llama.cpp): tokens per second. Prediction written beforehand: Whisper turbo takes a few seconds or more per sentence on this CPU; a 4B LLM is too slow for voice, so the LLM likely ends up as a hosted API.
+3. Choose the LLM from the numbers.
+4. Apply for data.go.kr service keys (TourAPI, Daejeon bus route, stop and arrival APIs, Daejeon subway APIs).
+5. Agree on a two-week schedule.
+
+## Open questions
+
+- LLM: hosted API or local model (decided after step 2).
+- HTTPS inside the company network: phone browsers allow the microphone only on HTTPS pages.
+- UI: Gradio first and a custom page later (proposed, not agreed).
