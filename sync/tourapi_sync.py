@@ -171,7 +171,7 @@ def report(conn):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    # shortcut: region 30 is assumed to be Daejeon; confirm with --list-regions before trusting it.
+    # 30 = Daejeon, confirmed with --list-regions on 2026-12-21.
     ap.add_argument("--region", default="30", help="legal-dong province code (lDongRegnCd)")
     ap.add_argument("--types", type=int, nargs="+", default=[12, 14],
                     help="contentTypeId: 12 attraction, 14 cultural site, 15 festival, 39 food")
