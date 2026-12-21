@@ -32,6 +32,14 @@ TRANSFER_PENALTY_MIN = 3  # discourages needless changes
 DEFAULT_KMH = 18          # used when a route's RUN_TM gives an implausible speed
 SPEED_RANGE_KMH = (8, 40)
 
+# Taxi estimate. Fares: Daejeon medium taxi from 2026-11-01 as reported by Ajou News
+# (2026-10-28); not yet checked against the city's official notice. Daytime only.
+TAXI_BASE_WON, TAXI_BASE_M = 4800, 1650
+TAXI_STEP_WON, TAXI_STEP_M, TAXI_STEP_S = 100, 125, 29
+ROAD_FACTOR = 1.35        # road distance / straight line, typical for a city grid
+CAR_KMH = 25              # average door-to-door city speed, lights included
+SLOW_SHARE = 0.15         # share of the ride below 15 km/h, billed by time instead
+
 
 def metres(lat1, lon1, lat2, lon2):
     r = 6371000
@@ -51,7 +59,8 @@ class Router:
         self.edges = defaultdict(list)        # node -> [(next, minutes, kind, info)]
         self.route_info = {}
         interval_col = {"weekday": "interval_min", "sat": "interval_sat", "sun": "interval_sun"}[day]
-        routes = conn.execute(f"SELECT route_cd, route_no, {interval_col}, run_tm_min FROM bus_routes")
+        routes = conn.execute(f"SELECT route_cd, route_no, {interval_col}, run_tm_min, run_dist_half "
+                              "FROM bus_routes")
         stops_by_route = defaultdict(list)
         for cd, seq, sid, name, lat, lon, dist in conn.execute(
                 "SELECT route_cd, seq, stop_id, name, lat, lon, total_dist "
@@ -59,12 +68,14 @@ class Router:
             stops_by_route[cd].append((seq, sid, dist))
             self.stops.setdefault(sid, (name, lat, lon))
         self.speeds = {}
-        for cd, no, interval, run_tm in routes:
+        for cd, no, interval, run_tm, half_km in routes:
             seq = stops_by_route.get(cd, [])
             if len(seq) < 2:
                 continue
-            length_km = (seq[-1][2] or 0) / 1000
-            kmh = length_km / (run_tm / 60) if run_tm else 0
+            # RUN_TM is the time for one direction: route 1 has RUN_DIST_HALF 23.4 km and
+            # RUN_TM 70 min (20 km/h); dividing the whole loop by it gave a 28.5 km/h median.
+            half_km = half_km or (seq[-1][2] or 0) / 2000
+            kmh = half_km / (run_tm / 60) if run_tm else 0
             if not SPEED_RANGE_KMH[0] <= kmh <= SPEED_RANGE_KMH[1]:
                 kmh = DEFAULT_KMH  # shortcut: one speed per route; no rush-hour model
             self.speeds[no] = kmh
@@ -189,6 +200,27 @@ class Router:
                 return nxt[1]
 
 
+def taxi_fare(road_m, slow_s):
+    """Daytime meter fare in won: base fare, then distance steps, plus time steps when slow."""
+    steps = math.ceil(max(road_m - TAXI_BASE_M, 0) / TAXI_STEP_M) + int(slow_s // TAXI_STEP_S)
+    return TAXI_BASE_WON + steps * TAXI_STEP_WON
+
+
+def taxi_estimate(start, end):
+    """Rough car distance, time and fare; no road network, so straight line x ROAD_FACTOR."""
+    road_m = metres(*start, *end) * ROAD_FACTOR
+    minutes = road_m / 1000 / CAR_KMH * 60
+    fare = taxi_fare(road_m * (1 - SLOW_SHARE), minutes * 60 * SLOW_SHARE)
+    low, high = (round(fare * f, -2) for f in (0.9, 1.15))
+    return {"km": road_m / 1000, "minutes": minutes, "fare_low": int(low), "fare_high": int(high)}
+
+
+def describe_taxi(t):
+    return (f"Taxi or car: about {t['km']:.1f} km, ~{t['minutes']:.0f} min, "
+            f"about {t['fare_low']:,}–{t['fare_high']:,} won by taxi "
+            f"(estimate: daytime fare, no live traffic; night surcharge not included)")
+
+
 def resolve(conn, text):
     """'36.35,127.38' or a place title from the places table."""
     try:
@@ -224,6 +256,7 @@ def main():
     total, legs = r.route(a[:2], b[:2])
     print(f"{a[2]} → {b[2]}")
     print(r.describe(total, legs))
+    print(describe_taxi(taxi_estimate(a[:2], b[:2])))
 
 
 if __name__ == "__main__":

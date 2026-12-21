@@ -27,8 +27,8 @@ def network():
     conn = sqlite3.connect(":memory:")
     conn.executescript(SCHEMA)
     # route_cd, no, tp, interval weekday/sat/sun, first, last, run_tm, half, stops
-    conn.execute("INSERT INTO bus_routes VALUES ('r1','1',NULL,10,10,10,'0600','2300',12,NULL,3)")
-    conn.execute("INSERT INTO bus_routes VALUES ('r2','2',NULL,20,20,20,'0600','2300',6,NULL,2)")
+    conn.execute("INSERT INTO bus_routes VALUES ('r1','1',NULL,10,10,10,'0600','2300',12,4.0,3)")
+    conn.execute("INSERT INTO bus_routes VALUES ('r2','2',NULL,20,20,20,'0600','2300',6,2.0,2)")
     rows = [("r1", 1, "A", 0), ("r1", 2, "B", 2000), ("r1", 3, "C", 4000),
             ("r2", 1, "B", 0), ("r2", 2, "D", 2000)]
     for cd, seq, sid, dist in rows:
@@ -65,6 +65,23 @@ class TestRouter(unittest.TestCase):
         total, legs = self.r.route(STOPS["A"], near_a)
         self.assertEqual([l[0] for l in legs], ["walk"])
         self.assertLess(total, 5)
+
+    def test_speed_uses_half_distance(self):
+        conn = network()
+        conn.execute("UPDATE bus_routes SET run_dist_half = NULL")  # fall back to length / 2
+        self.assertAlmostEqual(router.Router(conn).speeds["1"], 10.0)  # 2 km in 12 min
+
+    def test_taxi_fare_meter(self):
+        self.assertEqual(router.taxi_fare(1000, 0), 4800)            # within the base distance
+        self.assertEqual(router.taxi_fare(1650 + 125, 0), 4900)      # one distance step
+        self.assertEqual(router.taxi_fare(1650 + 126, 29), 5100)     # two distance + one time step
+
+    def test_taxi_estimate(self):
+        t = router.taxi_estimate(STOPS["A"], STOPS["C"])   # 4 km straight
+        self.assertAlmostEqual(t["km"], 5.4, delta=0.05)
+        self.assertAlmostEqual(t["minutes"], 13.0, delta=0.2)
+        # 5.4 km road: 4,590 m by distance -> 4,800 + 24 x 100; 117 s slow -> 4 x 100; = 7,600
+        self.assertEqual((t["fare_low"], t["fare_high"]), (6800, 8700))  # 7,600 x 0.9 / x 1.15
 
     def test_far_end_widens_access(self):
         # 1 km north of D: no stop within 700 m, so the search widens to 1,500 m.
