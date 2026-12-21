@@ -1,0 +1,71 @@
+"""Router checks on a tiny made-up network. Run:  python -m unittest app/test_router.py
+
+    A ---bus 1--- B ---bus 1--- C            (east-west, 2 km apart)
+                  |
+                bus 2                         (B to D, 2 km north)
+                  |
+                  D
+"""
+import os
+import sqlite3
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sync"))
+import router  # noqa: E402
+from transit_sync import SCHEMA  # noqa: E402
+
+LAT, LON = 36.35, 127.38
+DLON = 2000 / (111320 * 0.8053)   # 2 km east at this latitude
+DLAT = 2000 / 110574              # 2 km north
+STOPS = {"A": (LAT, LON), "B": (LAT, LON + DLON), "C": (LAT, LON + 2 * DLON),
+         "D": (LAT + DLAT, LON + DLON)}
+
+
+def network():
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(SCHEMA)
+    # route_cd, no, tp, interval weekday/sat/sun, first, last, run_tm, half, stops
+    conn.execute("INSERT INTO bus_routes VALUES ('r1','1',NULL,10,10,10,'0600','2300',12,NULL,3)")
+    conn.execute("INSERT INTO bus_routes VALUES ('r2','2',NULL,20,20,20,'0600','2300',6,NULL,2)")
+    rows = [("r1", 1, "A", 0), ("r1", 2, "B", 2000), ("r1", 3, "C", 4000),
+            ("r2", 1, "B", 0), ("r2", 2, "D", 2000)]
+    for cd, seq, sid, dist in rows:
+        lat, lon = STOPS[sid]
+        conn.execute("INSERT INTO bus_route_stops VALUES (?,?,?,?,?,?,?,?)",
+                     (cd, seq, sid, None, sid, lat, lon, dist))
+    return conn
+
+
+class TestRouter(unittest.TestCase):
+    def setUp(self):
+        self.r = router.Router(network())
+
+    def test_speed_from_run_tm(self):
+        self.assertAlmostEqual(self.r.speeds["1"], 20.0)  # 4 km in 12 min
+
+    def test_one_bus(self):
+        total, legs = self.r.route(STOPS["A"], STOPS["C"])
+        kinds = [l[0] for l in legs]
+        self.assertEqual(kinds, ["walk", "wait", "ride", "walk"])
+        # wait 5 + penalty 3 + ride 12 = 20 (start and end are on the stops)
+        self.assertAlmostEqual(total, 20.0, places=3)
+
+    def test_transfer(self):
+        total, legs = self.r.route(STOPS["A"], STOPS["D"])
+        rides = [self.r.route_info[l[1]][0] for l in legs if l[0] == "ride"]
+        self.assertEqual(rides, ["1", "2"])
+        # wait 5+3, ride 6, wait 10+3, ride 6 = 33
+        self.assertAlmostEqual(total, 33.0, places=3)
+        self.assertIn("Estimated 27 min", self.r.describe(total, legs))  # penalties not shown
+
+    def test_short_trip_walks(self):
+        near_a = (LAT + 0.002, LON)  # ~220 m away
+        total, legs = self.r.route(STOPS["A"], near_a)
+        self.assertEqual([l[0] for l in legs], ["walk"])
+        self.assertLess(total, 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

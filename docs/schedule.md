@@ -46,14 +46,14 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Task | Owner | Done when | Status |
 |---|---|---|---|
 | Probe the transit APIs (real request and response format) | C | Responses seen | ✅ Bus: XML, 141 routes, 12,643 route-stop rows; subway `getTimeDist01` answers |
-| Bus routes and stop sequences → SQLite (`sync/transit_sync.py`) | C | Counts stored; stop counts match `BUSSTOP_CNT` | 🔄 Claude draft (delay exception); offline tests pass |
-| Run the sync; compare 3 routes with the official route maps | Me | Stop order matches | ⬜ |
-| Stop graph: ride edges (time by distance share of `RUN_TM`), wait = half the headway, walk edges ≤ 500 m | C | Node and edge counts | ⬜ |
+| Bus routes and stop sequences → SQLite (`sync/transit_sync.py`) | C | Counts stored; stop counts match `BUSSTOP_CNT` | ✅ 141 routes, 12,643 rows, 3,531 stops; 0 count mismatches, 0 missing coordinates |
+| Run the sync; compare 3 routes with the official route maps | Me | Stop order matches | 🔄 Sync run ✅; map comparison of routes 511, 314, 1005 pending |
+| Stop graph: ride edges (time by distance share of `RUN_TM`), wait = half the headway, walk edges ≤ 500 m | C | Node and edge counts | 🔄 `app/router.py` (Claude draft); tests pass; 0.2 s build, ~65 ms per search on a same-size test network |
 
 ### Day 5 — Tue 12/22: router and itineraries
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| Shortest path with transfers (bus + walk), travel-time estimate labelled as an estimate | C | Route and time for A→B | ⬜ |
+| Shortest path with transfers (bus + walk), travel-time estimate labelled as an estimate | C | Route and time for A→B | 🔄 Draft in `app/router.py`; waiting for a run on real data |
 | Compare 5 familiar trips with a map app | Me | Error table | ⬜ |
 | Day-trip itinerary: pick places, order visits, respect opening hours (`ok` rows only, others flagged) | C | One itinerary from a start point and time | ⬜ |
 | Subway: adjacent-station times from `getTimeDist01` | C | Stretch: only if the bus router is done | ⬜ |
