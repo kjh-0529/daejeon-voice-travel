@@ -24,12 +24,13 @@ Last updated: 2026-12-11.
 | 4 | 2026-12-11 | Interaction: **push-to-talk** | A trip request is one question and one answer; live, interruptible conversation can come later |
 | 5 | 2026-12-11 | ~~Speech-to-text: Whisper large-v3-turbo via faster-whisper~~ (replaced by decision 12) | Pretrained, Korean supported, MIT licence. No training needed to start; place names are handled by a hint-word list and fuzzy matching against our place database |
 | 6 | 2026-12-11 | Text-to-speech: **MeloTTS-Korean** | Korean-specific, light, MIT licence |
-| 7 | 2026-12-11 | Hardware: **CPU only** (company private server) | Prototype. An internal GPU environment exists for training if ever needed, but it cannot be reached by users |
+| 7 | 2026-12-11 | Hardware: **CPU only** (company private server); under review, see decision 13 | Prototype. An internal GPU environment exists for training if ever needed, but it cannot be reached by users |
 | 8 | 2026-12-11 | Client: **mobile web**, not a native app | No install or store review; a link is enough for a demo |
-| 9 | 2026-12-11 | Demo **inside the company network** | The server is internal |
+| 9 | 2026-12-11 | Demo **inside the company network**; under review, see decision 13 | The server is internal |
 | 10 | 2026-12-11 | Virtual environment: a **`.venv` folder in each project**, labelled with `--prompt` (e.g. `uv venv --python 3.11 --prompt daejeon .venv`). The uv package cache and Python installs stay in uv's shared default locations; models are downloaded by our scripts into the project's git-ignored `models/` folder | Tools find `.venv` automatically and it is already git-ignored; folders in different projects never clash. `--prompt` shows which project is active. A shared cache links packages into each environment instead of copying them, which matters on an 18 GB disk |
 | 11 | 2026-12-11 | Install Python 3.11 with **uv** (no sudo) | No admin rights needed, nothing installed system-wide, quick to set up and to remove. Fallback to `dnf` if company policy forbids outside binaries |
 | 12 | 2026-12-11 | Speech-to-text: **Whisper small**, int8, 15 threads (one socket); replaces decision 5 | Measured on the server: turbo is slower than real time (RTF 1.27 on 15 threads, 1.47 on 60), small is 0.32. Small's higher error rate (5.2% vs 2.2%) is offset by hint words and matching against place names, checked on Daejeon place names on Day 9 |
+| 13 | 2026-12-21 | Test and demo machine: **AWS EC2 in ap-southeast-2 (Sydney)** while the company server is down. GPU **g4dn.xlarge** (NVIDIA T4) preferred, quota increase requested; fallback **c7i.4xlarge** (16 vCPU, quota available). Development continues in Claude's cloud environment; instances run only for measurements and the demo | The company server is down for maintenance for two weeks from 2026-12-17. The AWS project's Region is fixed to Sydney. Paid plan with no credits, so a budget alert and a spend limit come before any instance. A GPU would make Whisper turbo and a local LLM possible, so decisions 7, 9 and 12 are revisited after measuring on AWS |
 
 ## Architecture (draft)
 
@@ -57,6 +58,8 @@ flowchart LR
 - **Live calls per request:** only bus arrivals and weather.
 
 ## Runtime environment
+
+The company server is down for maintenance from 2026-12-17 for two weeks, so measurements and the demo move to AWS (decision 13). This section describes the company server.
 
 A company private server, used as a CPU-only virtual machine.
 
@@ -90,9 +93,10 @@ Recommendation: **uv** for this prototype, unless company policy forbids outside
 
 See [schedule.md](schedule.md) for the day-by-day plan. Immediately next:
 
-1. **Measure a small open LLM on the server** (Qwen3-4B, 4-bit, llama.cpp, one socket): tokens per second. Prediction written beforehand: too slow for voice, so the LLM likely ends up as a hosted API.
-2. Choose the LLM from the numbers.
-3. Apply for data.go.kr service keys (TourAPI, Daejeon bus route, stop and arrival APIs, Daejeon subway APIs).
+1. Set an AWS budget alert ($50) and a spend limit ($100) before starting any instance.
+2. Apply for data.go.kr service keys (TourAPI, Daejeon bus route, stop and arrival APIs, Daejeon subway APIs).
+3. Day 3: TourAPI to SQLite sync, developed in Claude's cloud environment.
+4. When the GPU quota is decided: measure Whisper and the LLM (`bench/stt_bench.py`, `bench/llm_bench.sh`) on AWS, then choose the LLM (decision 14) and revisit decisions 7, 9 and 12. Prediction for the company server, written before measuring: too slow for voice, so the LLM likely ends up as a hosted API.
 
 ## Measurements
 
@@ -113,6 +117,7 @@ See [schedule.md](schedule.md) for the day-by-day plan. Immediately next:
 
 ## Open questions
 
-- LLM: hosted API or local model (decided after step 2).
-- HTTPS inside the company network: phone browsers allow the microphone only on HTTPS pages.
+- AWS instance: GPU g4dn.xlarge or CPU c7i.4xlarge (after the GPU quota request is decided).
+- LLM: hosted API or local model (decided after measuring on AWS).
+- HTTPS for the demo: phone browsers allow the microphone only on HTTPS pages.
 - UI: Gradio first and a custom page later (proposed, not agreed).

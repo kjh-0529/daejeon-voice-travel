@@ -30,16 +30,16 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Task | Owner | Done when | Status |
 |---|---|---|---|
 | Run the Whisper small and turbo benchmark on the server | Me | Result CSV and summary | ✅ |
-| LLM benchmark script (llama.cpp, Qwen3-4B 4-bit) | C | Script pushed | ⬜ |
-| Build llama.cpp on the server and run the LLM benchmark | Me | Tokens per second | ⬜ |
-| Read the results; choose the STT model and the LLM | Both | Decisions 12 and 13 in the plan | 🔄 STT: small (decision 12) |
+| LLM benchmark script (llama.cpp, Qwen3-4B 4-bit) | C | Script pushed | ✅ |
+| Build llama.cpp on the server and run the LLM benchmark | Me | Tokens per second | ⚠️ Server down; moves to AWS (decision 13) |
+| Read the results; choose the STT model and the LLM | Both | Decisions 12 and 14 in the plan | 🔄 STT: small (decision 12) |
 | Apply for data.go.kr keys (TourAPI, 3 Daejeon bus APIs, 3 subway APIs) | Me | Keys issued | ⬜ |
 
 ### Day 3 — Tue 12/15: attraction data
 | Task | Owner | Done when | Status |
 |---|---|---|---|
 | TourAPI → local database (SQLite) sync script | C | Daejeon attractions, cultural sites and festivals stored | ⬜ |
-| Run the sync on the server; check counts and coordinates | Me | Counts; 10 samples checked on a map | ⬜ |
+| Run the sync; check counts and coordinates | Me | Counts; 10 samples checked on a map | ⬜ |
 | Parse opening hours and closed days (raw text kept too) | C | 20 parsed samples reviewed | ⬜ |
 
 ### Day 4 — Wed 12/16: transit data
@@ -93,6 +93,8 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 
 ## Risks
 
+- **Company server down (from 12/17, two weeks):** measurements and the demo move to AWS Sydney (decision 13). GPU quota request pending; CPU fallback available. Budget alert and spend limit first.
+- **Schedule:** about four days behind (12/21 is planned Day 7; work is starting Day 3). Re-plan week 2 at the end of Day 3.
 - **CPU speed:** Whisper is measured: turbo is too slow, small is used (decision 12). MeloTTS speed is still unknown (Day 8). Using all 60 cores made inference slower; run within one socket.
 - **Disk:** 18 GB free on `/home`. MeloTTS needs PyTorch, which can take several more GB.
 - **HTTPS on the company network:** depends on company policy for certificates. Fallback: demo from a laptop browser.
