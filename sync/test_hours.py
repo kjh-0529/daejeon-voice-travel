@@ -28,6 +28,10 @@ class TestHours(unittest.TestCase):
         self.assertEqual(parse_restdate("매주 월요일"), ("mon", True))
         self.assertEqual(parse_restdate("월·화요일"), ("mon,tue", True))
         self.assertEqual(parse_restdate("연중무휴"), ("", True))
+        # Ranges cover the days in between (seen live: "매주 토요일~일요일").
+        self.assertEqual(parse_restdate("매주 토요일~일요일"), ("sat,sun", True))
+        self.assertEqual(parse_restdate("월요일~수요일"), ("mon,tue,wed", True))
+        self.assertEqual(parse_restdate("월~금요일"), ("mon,tue,wed,thu,fri", True))
         # A date like 1월 1일 is not a weekday.
         self.assertEqual(parse_restdate("1월 1일"), (None, False))
         # Holiday rules are kept but flagged.

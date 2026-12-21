@@ -64,7 +64,17 @@ def save(conn, contentid, use, rest, fetched_at):
                  list(row.values()))
 
 
-def report(conn, sample):
+def reparse(conn):
+    """Apply the current parser to stored raw text, so parser fixes need no new API calls."""
+    rows = conn.execute("SELECT contentid, usetime_raw, restdate_raw FROM place_hours").fetchall()
+    for cid, use, rest in rows:
+        p = parse_hours(use, rest)
+        conn.execute("UPDATE place_hours SET open_time=?, close_time=?, closed_weekdays=?, "
+                     "parse_status=? WHERE contentid=?", (*p.values(), cid))
+    conn.commit()
+
+
+def report(conn, sample, status=None):
     print("\nParse status:")
     for s, n in conn.execute("SELECT parse_status, COUNT(*) FROM place_hours GROUP BY 1 ORDER BY 1"):
         print(f"  {s}: {n}")
@@ -72,7 +82,7 @@ def report(conn, sample):
     rows = conn.execute(
         "SELECT p.title, h.usetime_raw, h.restdate_raw, h.open_time, h.close_time, "
         "h.closed_weekdays, h.parse_status FROM place_hours h JOIN places p USING (contentid) "
-        "ORDER BY RANDOM() LIMIT ?", (sample,))
+        "WHERE ? IS NULL OR h.parse_status = ? ORDER BY RANDOM() LIMIT ?", (status, status, sample))
     for title, use, rest, o, c, closed, status in rows:
         one = lambda s: (s or "-").replace("\n", " / ")[:80]
         print(f"- {title} [{status}]\n    hours : {one(use)}\n    → {o}–{c}"
@@ -84,12 +94,18 @@ def main():
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--refresh", action="store_true", help="fetch every place again")
     ap.add_argument("--sample", type=int, default=20)
+    ap.add_argument("--status", choices=["ok", "partial", "unparsed"], help="sample only this status")
+    ap.add_argument("--report-only", action="store_true", help="re-parse stored text and report; no API calls")
     args = ap.parse_args()
     if not os.path.exists(args.db):
         sys.exit(f"{args.db} not found; run sync/tourapi_sync.py first.")
 
     conn = sqlite3.connect(args.db)
     conn.execute(SCHEMA)
+    if args.report_only:
+        reparse(conn)
+        report(conn, args.sample, args.status)
+        return
     key = load_key()
     session = requests.Session()
     fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -107,7 +123,7 @@ def main():
         conn.commit()
         print(f"API error, stopped; finished places are saved. Run again to continue: {e}")
     conn.commit()
-    report(conn, args.sample)
+    report(conn, args.sample, args.status)
     conn.close()
 
 

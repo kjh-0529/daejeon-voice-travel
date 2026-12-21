@@ -13,6 +13,7 @@ _RANGE = re.compile(_TIME + r"\s*[~\-–]\s*" + _TIME)
 # A run of weekday letters ending in 요일, e.g. "월요일", "월·화요일", "월, 화요일".
 # Requiring 요일 keeps "1월 1일" (a date) out.
 _WEEKDAY_RUN = re.compile(r"([월화수목금토일](?:\s*[,·/및]\s*[월화수목금토일])*)\s*요일")
+_WEEKDAY_RANGE = re.compile(r"([월화수목금토일])(?:요일)?\s*[~\-–]\s*([월화수목금토일])요일")
 # Words that mean the closed days depend on dates or holidays: keep, but flag.
 _CONDITIONAL = ("공휴일", "경우", "명절", "설날", "설 ", "추석", "격주", "둘째", "넷째", "첫째", "셋째")
 _NO_CLOSURE = ("연중무휴", "휴무 없음", "휴무없음", "없음", "무휴")
@@ -60,6 +61,13 @@ def parse_restdate(text):
     if not t:
         return None, False
     days = []
+    order = list(WEEKDAYS)
+    # A range such as "월요일~금요일" means every day in between, not just both ends.
+    for a, b in _WEEKDAY_RANGE.findall(t):
+        i, j = order.index(a), order.index(b)
+        for ch in (order[i:j + 1] if i <= j else order[i:] + order[:j + 1]):
+            if WEEKDAYS[ch] not in days:
+                days.append(WEEKDAYS[ch])
     for run in _WEEKDAY_RUN.findall(t):
         for ch in re.findall(r"[월화수목금토일]", run):
             if WEEKDAYS[ch] not in days:
