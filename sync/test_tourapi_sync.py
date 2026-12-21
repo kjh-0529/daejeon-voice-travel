@@ -39,6 +39,9 @@ class TestSync(unittest.TestCase):
             "errMsg": "SERVICE_KEY_IS_NOT_REGISTERED_ERROR", "returnReasonCode": "30"}}})
         with self.assertRaisesRegex(ts.ApiError, "NOT_REGISTERED"):
             ts.parse_response(live_403)
+        subway_ok = json.dumps({"response": {"header": {"resultCode": "00", "resultMsg": "NORMAL SERVICE."},
+                                             "body": {"item": {"min": 16, "sec": 40}}}})
+        self.assertEqual(ts.parse_response(subway_ok)["item"]["min"], 16)  # seen live
         bad = json.dumps({"response": {"header": {"resultCode": "22", "resultMsg": "LIMITED"}}})
         with self.assertRaisesRegex(ts.ApiError, "LIMITED"):
             ts.parse_response(bad)

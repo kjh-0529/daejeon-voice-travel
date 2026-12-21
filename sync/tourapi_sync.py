@@ -96,7 +96,7 @@ def parse_response(text):
     if gateway:  # seen live: HTTP 403 with this body for an unregistered key
         raise ApiError(f"{gateway.get('errMsg')} ({gateway.get('returnAuthMsg')})")
     header = data.get("response", {}).get("header", {})
-    if header.get("resultCode") != "0000":
+    if header.get("resultCode") not in ("0000", "00"):  # TourAPI says 0000, the subway API 00
         raise ApiError(f"{header.get('resultCode')}: {header.get('resultMsg')}")
     return data["response"]["body"]
 
