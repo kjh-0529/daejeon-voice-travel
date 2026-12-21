@@ -12,8 +12,8 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 
 | Week | Goal | Progress |
 |---|---|---|
-| Week 1 (12/11–12/18) | Environment and measurements, data, transit router | 1 / 6 days (Day 1 done) |
-| Week 2 (12/21–12/24) | LLM, voice, web UI, evaluation, demo | 0 / 4 days |
+| Week 1 (12/11–12/18) | Environment, measurements, attraction data | Days 1–3 done, except 2 hand checks on Day 3; server LLM run moved to AWS |
+| Week 2 (12/21–12/24) | Transit, router, LLM, voice, demo (re-planned 12/21) | Day 4 in progress |
 
 ## Daily plan
 
@@ -42,59 +42,45 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Run the sync; check counts and coordinates | Me | Counts; 10 samples checked on a map | 🔄 0 missing, 0 outside Daejeon; map check pending |
 | Parse opening hours and closed days (raw text kept too) | C | 20 parsed samples reviewed | 🔄 `sync/hours.py` + `sync/tourapi_hours.py` (Claude draft); offline tests pass; waiting for a run and review |
 
-### Day 4 — Wed 12/16: transit data
+### Day 4 — Mon 12/21: transit data and stop graph (re-planned)
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| Sync Daejeon bus routes and stops, subway station-to-station data | C | Route and stop counts stored | ⬜ |
-| Build the stop graph (ride, wait and walk edges) | C | Node and edge counts | ⬜ |
-| Compare 3 routes with the official route maps | Me | Stop order matches | ⬜ |
+| Probe the transit APIs (real request and response format) | C | Responses seen | ✅ Bus: XML, 141 routes, 12,643 route-stop rows; subway `getTimeDist01` answers |
+| Bus routes and stop sequences → SQLite (`sync/transit_sync.py`) | C | Counts stored; stop counts match `BUSSTOP_CNT` | 🔄 Claude draft (delay exception); offline tests pass |
+| Run the sync; compare 3 routes with the official route maps | Me | Stop order matches | ⬜ |
+| Stop graph: ride edges (time by distance share of `RUN_TM`), wait = half the headway, walk edges ≤ 500 m | C | Node and edge counts | ⬜ |
 
-### Day 5 — Thu 12/17: transit router
+### Day 5 — Tue 12/22: router and itineraries
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| Shortest path with transfers, travel-time estimate | C | Route and time for A→B | ⬜ |
-| Compare 10 familiar trips with a map app | Me | Error table | ⬜ |
-| Find causes of error and correct | Both | Before/after comparison | ⬜ |
+| Shortest path with transfers (bus + walk), travel-time estimate labelled as an estimate | C | Route and time for A→B | ⬜ |
+| Compare 5 familiar trips with a map app | Me | Error table | ⬜ |
+| Day-trip itinerary: pick places, order visits, respect opening hours (`ok` rows only, others flagged) | C | One itinerary from a start point and time | ⬜ |
+| Subway: adjacent-station times from `getTimeDist01` | C | Stretch: only if the bus router is done | ⬜ |
 
-### Day 6 — Fri 12/18: itineraries + week 1 review
+### Day 6 — Wed 12/23: LLM agent, voice and UI
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| Pick places, order visits, respect opening hours | C | One day-trip itinerary from a start point and time | ⬜ |
-| Check 5 itineraries by hand | Me | Feasibility table | ⬜ |
-| Week 1 review; adjust week 2 | Both | This table updated | ⬜ |
+| Choose the LLM: hosted API (no time left to measure local models; decision 14) | Both | Provider and key ready | ⬜ |
+| LLM agent with tools (place search, router, itinerary); no invented stops or times | C | Text question → itinerary answer; every number matches the router | ⬜ |
+| STT Whisper small + TTS (MeloTTS if it installs in time, otherwise a hosted TTS for the demo only) | C | Spoken question → spoken answer | ⬜ |
+| Gradio push-to-talk page | C | Works in a browser | ⬜ |
+| Start the AWS instance (g4dn if the GPU quota is approved, else c7i) after the budget alert | Me | App reachable | ⬜ |
 
-### Day 7 — Mon 12/21: LLM end to end, text only
+### Day 7 — Thu 12/24: demo
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| LLM agent with tools (place search, router, arrivals, weather) | C | Text question → itinerary answer | ⬜ |
-| Check that the LLM invents no stops or times | C | Every number in the answer matches the router | ⬜ |
-| Try 10 questions | Me | List of odd answers | ⬜ |
-
-### Day 8 — Tue 12/22: voice and UI
-| Task | Owner | Done when | Status |
-|---|---|---|---|
-| Wire STT (Whisper) and TTS (MeloTTS) | C | Spoken question → spoken answer | ⬜ |
-| Measure MeloTTS speed on the server | Me | Seconds per sentence | ⬜ |
-| Gradio push-to-talk UI | C | Works in a browser | ⬜ |
-
-### Day 9 — Wed 12/23: company-network demo setup and evaluation
-| Task | Owner | Done when | Status |
-|---|---|---|---|
-| HTTPS inside the company network (needed for the phone mic) | Both | Voice question from a phone works | ⬜ |
-| Evaluate 20 itineraries; measure latency | Both | Evaluation table and latency numbers | ⬜ |
-| Place-name fixes for STT (hint words, matching against place names) | C | Place-name error rate before/after | ⬜ |
-
-### Day 10 — Thu 12/24: finish and demo
-| Task | Owner | Done when | Status |
-|---|---|---|---|
-| Fix remaining bugs | C | Issues from the evaluation resolved | ⬜ |
-| README: results, limits, how to run the demo | C | English and Korean docs updated | ⬜ |
+| HTTPS for the phone microphone | Both | Voice question from a phone works | ⬜ |
+| Evaluate 10 questions; measure latency | Both | Evaluation table and latency numbers | ⬜ |
+| README: results, limits, how to run | C | English and Korean docs updated | ⬜ |
 | Demo rehearsal | Me | 3 scenarios succeed | ⬜ |
+
+**Cut to keep 12/24 (can return later):** live bus arrivals, weather, festivals, subway transfers, STT place-name correction, measuring local LLMs, evaluation reduced from 20 to 10 questions.
 
 ## Risks
 
 - **Company server down (from 12/17, two weeks):** measurements and the demo move to AWS Sydney (decision 13). GPU quota request pending; CPU fallback available. Budget alert and spend limit first.
-- **Schedule:** about four days behind (12/21 is planned Day 7; work is starting Day 3). Re-plan week 2 at the end of Day 3.
+- **Schedule:** about four days behind (12/21 is planned Day 7; work is starting Day 3). Re-planned on 12/21 to keep 12/24: days 4–7 below, with the cuts listed.
 - **CPU speed:** Whisper is measured: turbo is too slow, small is used (decision 12). MeloTTS speed is still unknown (Day 8). Using all 60 cores made inference slower; run within one socket.
 - **Disk:** 18 GB free on `/home`. MeloTTS needs PyTorch, which can take several more GB.
 - **HTTPS on the company network:** depends on company policy for certificates. Fallback: demo from a laptop browser.
