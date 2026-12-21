@@ -26,6 +26,8 @@ WALK_KMH = 4.5
 DETOUR = 1.3              # streets are longer than a straight line
 WALK_LINK_M = 500         # stop-to-stop walking links
 ACCESS_M = 700            # walking from the start / to the end
+ACCESS_MAX_M = 1500       # widened when fewer than 3 stops are that close (hills, parks)
+MAX_WALK_ONLY_MIN = 40    # longer walk-only answers are reported as "no route"
 TRANSFER_PENALTY_MIN = 3  # discourages needless changes
 DEFAULT_KMH = 18          # used when a route's RUN_TM gives an implausible speed
 SPEED_RANGE_KMH = (8, 40)
@@ -87,14 +89,19 @@ class Router:
 
     def near(self, lat, lon, radius):
         out = []
-        for dlat in (-0.01, 0, 0.01):
-            for dlon in (-0.01, 0, 0.01):
+        span = [k * 0.01 for k in range(-(int(radius / 800) + 1), int(radius / 800) + 2)]
+        for dlat in span:
+            for dlon in span:
                 for sid in self._cells.get((round(lat + dlat, 2), round(lon + dlon, 2)), []):
                     _, la, lo = self.stops[sid]
                     m = metres(lat, lon, la, lo)
                     if m <= radius:
                         out.append((sid, m))
         return out
+
+    def access(self, lat, lon):
+        links = self.near(lat, lon, ACCESS_M)
+        return links if len(links) >= 3 else self.near(lat, lon, ACCESS_MAX_M)
 
     def _add_walk_links(self):
         self._cells = self._grid()
@@ -106,8 +113,8 @@ class Router:
     def route(self, start, end):
         """start and end are (lat, lon). Returns (total_minutes, legs) or None."""
         heap, best, prev = [(0.0, ("START",))], {("START",): 0.0}, {}
-        start_links = [(("S", sid), walk_min(m), "walk", None) for sid, m in self.near(*start, ACCESS_M)]
-        end_links = dict(self.near(*end, ACCESS_M))
+        start_links = [(("S", sid), walk_min(m), "walk", None) for sid, m in self.access(*start)]
+        end_links = dict(self.access(*end))
         direct = walk_min(metres(*start, *end))
         result = (direct, [("walk", None, None, None, direct)])
         while heap:
@@ -148,12 +155,18 @@ class Router:
                     legs.append(("walk", None, a, b, w))
             elif kind == "board":
                 legs.append(("wait", cd, a, b, w))
-        legs.append(("walk", None, node, None, walk_min(last_walk_m)))
+        if legs and legs[-1][0] == "walk":
+            legs[-1] = ("walk", None, legs[-1][2], None, legs[-1][4] + walk_min(last_walk_m))
+        else:
+            legs.append(("walk", None, node, None, walk_min(last_walk_m)))
         return legs
 
     def describe(self, total, legs):
         name = lambda n: self.stops[n[1]][0] if n and n[0] == "S" else (
             self.stops[self._sid(n)][0] if n and n[0] == "R" else "")
+        if all(l[0] == "walk" for l in legs) and total > MAX_WALK_ONLY_MIN:
+            return (f"No bus route found within {ACCESS_MAX_M} m of both ends; "
+                    f"walking would take about {total:.0f} min")
         lines = []
         for leg in legs:
             kind = leg[0]

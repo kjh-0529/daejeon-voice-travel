@@ -66,6 +66,18 @@ class TestRouter(unittest.TestCase):
         self.assertEqual([l[0] for l in legs], ["walk"])
         self.assertLess(total, 5)
 
+    def test_far_end_widens_access(self):
+        # 1 km north of D: no stop within 700 m, so the search widens to 1,500 m.
+        far = (STOPS["D"][0] + 1000 / 110574, STOPS["D"][1])
+        total, legs = self.r.route(STOPS["A"], far)
+        self.assertIn("ride", [l[0] for l in legs])
+        self.assertEqual(legs[-1][0], "walk")
+        self.assertGreater(legs[-1][4], 15)  # about 1 km x 1.3 at 4.5 km/h
+
+    def test_unreachable_says_so(self):
+        total, legs = self.r.route(STOPS["A"], (36.10, 127.38))  # 28 km south, no stops
+        self.assertIn("No bus route found", self.r.describe(total, legs))
+
 
 if __name__ == "__main__":
     unittest.main()
