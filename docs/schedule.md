@@ -40,7 +40,7 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 |---|---|---|---|
 | TourAPI → local database (SQLite) sync script | C | Daejeon attractions, cultural sites and festivals stored | ✅ `sync/tourapi_sync.py` (Claude draft, delay exception): 131 attractions, 53 cultural sites; region 30 confirmed |
 | Run the sync; check counts and coordinates | Me | Counts; 10 samples checked on a map | 🔄 0 missing, 0 outside Daejeon; map check pending |
-| Parse opening hours and closed days (raw text kept too) | C | 20 parsed samples reviewed | ⬜ |
+| Parse opening hours and closed days (raw text kept too) | C | 20 parsed samples reviewed | 🔄 `sync/hours.py` + `sync/tourapi_hours.py` (Claude draft); offline tests pass; waiting for a run and review |
 
 ### Day 4 — Wed 12/16: transit data
 | Task | Owner | Done when | Status |
