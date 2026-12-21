@@ -114,9 +114,13 @@ class Router:
                 here, sid = ("R", cd, i), f"M{no}"
                 self.edges[("S", sid)].append((here, SUBWAY_HEADWAY_MIN / 2 + TRANSFER_PENALTY_MIN, "board", cd))
                 self.edges[here].append((("S", sid), 0.0, "alight", cd))
-                if i + 1 < len(seq) and (no, seq[i + 1]) in secs:
-                    minutes = (secs[(no, seq[i + 1])] + SUBWAY_DWELL_S) / 60
-                    self.edges[here].append((("R", cd, i + 1), minutes, "ride", cd))
+                if i + 1 < len(seq):
+                    # Sum the links in between, so a station without a position doesn't cut the line.
+                    step = 1 if seq[i + 1] > no else -1
+                    hops = [secs.get((k, k + step)) for k in range(no, seq[i + 1], step)]
+                    if None not in hops:
+                        minutes = (sum(hops) + SUBWAY_DWELL_S * len(hops)) / 60
+                        self.edges[here].append((("R", cd, i + 1), minutes, "ride", cd))
 
     def _grid(self):
         grid = defaultdict(list)

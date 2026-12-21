@@ -9,6 +9,7 @@ are at its exits. Run after transit_sync.py.
 Usage (from the repository root):  python sync/subway_sync.py
 """
 import argparse
+import math
 import os
 import sqlite3
 import sys
@@ -61,13 +62,47 @@ def time_dist(session, key, a, b, retries=4):
     return int(float(item["min"])) * 60 + int(float(item["sec"])), float(item["distfloat"])
 
 
+PASSES = [  # tried in order; the first that finds bus stops wins
+    ("exact", "name = ? OR name LIKE ? OR name LIKE ?", lambda n: (f"{n}역", f"{n}역/%", f"{n}역(%")),
+    ("contains", "name LIKE ?", lambda n: (f"%{n}역%",)),  # e.g. '오룡역4번출구'
+    ("no 역", "name = ? OR name LIKE ? OR name LIKE ?", lambda n: (n, f"{n}/%", f"{n}(%")),
+]
+
+
 def station_position(conn, name):
-    """Average of bus stops named '<name>역' (also '<name>역/...', '<name>역(...)')."""
-    rows = conn.execute(
-        "SELECT AVG(lat), AVG(lon), COUNT(*) FROM (SELECT DISTINCT stop_id, lat, lon FROM bus_route_stops "
-        "WHERE name = ? OR name LIKE ? OR name LIKE ?)",
-        (f"{name}역", f"{name}역/%", f"{name}역(%")).fetchone()
-    return rows if rows[2] else (None, None, 0)
+    """Average of the bus stops named after a station: (lat, lon, count, pass name, stop names)."""
+    for label, where, args in PASSES:
+        rows = conn.execute(f"SELECT DISTINCT stop_id, name, lat, lon FROM bus_route_stops WHERE {where}",
+                            args(name)).fetchall()
+        if rows:
+            return (sum(r[2] for r in rows) / len(rows), sum(r[3] for r in rows) / len(rows),
+                    len(rows), label, sorted({r[1] for r in rows}))
+    return None, None, 0, None, []
+
+
+def interpolate(stations, links):
+    """Place stations with no bus stop between their nearest placed neighbours, by track km.
+    shortcut: a straight line between neighbours, off by up to a few hundred metres on curves."""
+    km_at = [0.0]
+    for _, _, _, km in links:
+        km_at.append(km_at[-1] + km)
+    placed = [i for i, st in enumerate(stations) if st[2] is not None]
+    out = list(stations)
+    for i, st in enumerate(stations):
+        if st[2] is not None:
+            continue
+        lo = max((j for j in placed if j < i), default=None)
+        hi = min((j for j in placed if j > i), default=None)
+        if lo is None or hi is None:
+            continue  # an end of the line: leave it unplaced
+        t = (km_at[i] - km_at[lo]) / (km_at[hi] - km_at[lo])
+        (la1, lo1), (la2, lo2) = stations[lo][2:4], stations[hi][2:4]
+        out[i] = (st[0], st[1], la1 + t * (la2 - la1), lo1 + t * (lo2 - lo1), 0)
+    return out
+
+
+def metres(lat1, lon1, lat2, lon2):
+    return math.hypot((lat2 - lat1) * 111_000, (lon2 - lon1) * 111_000 * math.cos(math.radians(lat1)))
 
 
 def main():
@@ -96,10 +131,12 @@ def main():
         whole_s, whole_km = time_dist(session, key, 101, 122)
     except ApiError as e:
         sys.exit(f"API error: {e}")
-    stations = []
+    stations, found = [], {}
     for no, name in STATIONS:
-        lat, lon, n = station_position(conn, name)
+        lat, lon, n, label, names = station_position(conn, name)
         stations.append((no, name, lat, lon, n))
+        found[no] = (label, names)
+    stations = interpolate(stations, links)
     with conn:
         conn.execute("DELETE FROM subway_links")
         conn.execute("DELETE FROM subway_stations")
@@ -112,9 +149,16 @@ def main():
           f"end to end from the API: {whole_s // 60} min, {whole_km} km "
           f"(should be close; a big gap means the codes are wrong)")
     missing = [n for _, n, lat, _, _ in stations if lat is None]
-    print(f"Stations without a nearby bus stop name: {missing or 'none'}")
+    print(f"Stations with no position at all: {missing or 'none'}")
     for no, name, lat, lon, n in stations:
-        print(f"  {no} {name}: {lat and round(lat, 5)}, {lon and round(lon, 5)} ({n} bus stops)")
+        label, names = found[no]
+        how = f"{n} bus stops, {label}: {', '.join(names[:4])}" if n else "between its neighbours"
+        print(f"  {no} {name}: {lat and round(lat, 5)}, {lon and round(lon, 5)} ({how})")
+    # Check: two neighbouring stations can't be much further apart than the track between them.
+    odd = [(a[1], b[1], round(metres(*a[2:4], *b[2:4]) / 1000, 2), km)
+           for a, b, (_, _, _, km) in zip(stations, stations[1:], links)
+           if a[2] is not None and b[2] is not None and metres(*a[2:4], *b[2:4]) > km * 1000 * 1.3 + 300]
+    print(f"Neighbours further apart than their track allows: {odd or 'none'}")
     conn.close()
 
 

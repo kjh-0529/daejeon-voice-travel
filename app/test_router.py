@@ -105,6 +105,21 @@ class TestRouter(unittest.TestCase):
         self.assertIn("subway Line 1", r.describe(total, legs))
         self.assertAlmostEqual(total, 5 + 3 + 4.5, places=3)  # wait + penalty + 4 min + 30 s dwell
 
+    def test_subway_station_without_position_does_not_cut_line(self):
+        conn = network()
+        from subway_sync import SCHEMA as SUBWAY
+        conn.executescript(SUBWAY)
+        # 102 has no position: the train still runs 101 → 103 in 2 + 2 min plus two dwells.
+        conn.execute("INSERT INTO subway_stations VALUES (101,'가',?,?,1)", STOPS["A"])
+        conn.execute("INSERT INTO subway_stations VALUES (102,'나',NULL,NULL,0)")
+        conn.execute("INSERT INTO subway_stations VALUES (103,'다',?,?,1)", STOPS["C"])
+        conn.executemany("INSERT INTO subway_links VALUES (?,?,120,2.0)",
+                         [(101, 102), (102, 101), (102, 103), (103, 102)])
+        r = router.Router(conn)
+        total, legs = r.route(STOPS["A"], STOPS["C"])
+        self.assertEqual([r.route_info[l[1]][0] for l in legs if l[0] == "ride"], ["Line 1"])
+        self.assertAlmostEqual(total, 5 + 3 + 5, places=3)
+
     def test_far_end_widens_access(self):
         # 1 km north of D: no stop within 700 m, so the search widens to 1,500 m.
         far = (STOPS["D"][0] + 1000 / 110574, STOPS["D"][1])
