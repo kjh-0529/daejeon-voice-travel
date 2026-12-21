@@ -91,6 +91,20 @@ class TestRouter(unittest.TestCase):
         self.assertIn("ride", [l[0] for l in legs])
         self.assertAlmostEqual(total - router.TRANSFER_PENALTY_MIN, 10 + 6 + 400 * 1.3 / 75, delta=0.2)
 
+    def test_subway_used_when_faster(self):
+        conn = network()
+        from subway_sync import SCHEMA as SUBWAY
+        conn.executescript(SUBWAY)
+        # Stations 101 at A and 102 at C, 4 km apart, 4 minutes by train.
+        conn.execute("INSERT INTO subway_stations VALUES (101,'가',?,?,1)", STOPS["A"])
+        conn.execute("INSERT INTO subway_stations VALUES (102,'나',?,?,1)", STOPS["C"])
+        conn.executemany("INSERT INTO subway_links VALUES (?,?,240,4.0)", [(101, 102), (102, 101)])
+        r = router.Router(conn)
+        total, legs = r.route(STOPS["A"], STOPS["C"])
+        self.assertEqual([r.route_info[l[1]][0] for l in legs if l[0] == "ride"], ["Line 1"])
+        self.assertIn("subway Line 1", r.describe(total, legs))
+        self.assertAlmostEqual(total, 5 + 3 + 4.5, places=3)  # wait + penalty + 4 min + 30 s dwell
+
     def test_far_end_widens_access(self):
         # 1 km north of D: no stop within 700 m, so the search widens to 1,500 m.
         far = (STOPS["D"][0] + 1000 / 110574, STOPS["D"][1])

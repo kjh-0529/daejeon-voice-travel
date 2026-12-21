@@ -57,7 +57,7 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Compare 5 familiar trips with a map app | Me | Error table | 🔄 3 of 5: art museum → Daedong mural village 47 vs 47–48 min (maps use the subway); Namganjeongsa → literature museum 29 vs 24/43; CNU museum → Sangso forest failed (no stop within 700 m), fixed by widening to 1,500 m, re-run after fixes: CNU museum → Sangso forest 112 vs 107–120 min with the same buses and transfer stop; art museum → mural village 66 vs 47–48 (maps use the subway) |
 | Day-trip itinerary: pick places, order visits, respect opening hours (`ok` rows only, others flagged) | C | One itinerary from a start point and time | ⬜ |
 | Taxi option: road distance, car time and fare estimate (fares as reported for 2026-11-01; official notice not yet checked) | C | Shown with every route | 🔄 Added to `app/router.py`; tests pass |
-| Subway: adjacent-station times from `getTimeDist01` | C | Stretch: only if the bus router is done | ⬜ |
+| Subway: adjacent-station times from `getTimeDist01` | C | Line 1 in the router | 🔄 Raised from stretch (map apps use it); parameters `strstnno`/`endstnno` confirmed; `sync/subway_sync.py` + router support drafted, tests pass; run pending |
 
 ### Day 6 — Wed 12/23: LLM agent, voice and UI
 | Task | Owner | Done when | Status |

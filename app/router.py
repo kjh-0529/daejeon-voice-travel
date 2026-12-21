@@ -32,6 +32,8 @@ WALK_WEIGHT = 1.5         # a walking minute counts 1.5x when choosing (shown as
                           # so a bus wins over a slightly shorter but long walk
 TRANSFER_PENALTY_MIN = 3  # discourages needless changes
 DEFAULT_KMH = 18          # used when a route's RUN_TM gives an implausible speed
+SUBWAY_HEADWAY_MIN = 10   # Line 1 runs every 5-10 min; off-peak value, so waits are not optimistic
+SUBWAY_DWELL_S = 30       # stop at each station, on top of the travel time between them
 SPEED_RANGE_KMH = (8, 40)
 
 # Taxi estimate. Fares: Daejeon medium taxi from 2026-11-01 as reported by Ajou News
@@ -92,7 +94,29 @@ class Router:
                     d = max((dist2 or 0) - (dist or 0), 0)
                     minutes = max(d / 1000 / kmh * 60, 0.5)
                     self.edges[here].append((("R", cd, s2), minutes, "ride", cd))
+        self._add_subway(conn)
         self._add_walk_links()
+
+    def _add_subway(self, conn):
+        """Line 1 as two routes (up and down); stations join the walking network like stops."""
+        has = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='subway_links'").fetchone()[0]
+        if not has:
+            return
+        st = {no: (name, lat, lon) for no, name, lat, lon in conn.execute(
+            "SELECT no, name, lat, lon FROM subway_stations WHERE lat IS NOT NULL")}
+        secs = {(a, b): s for a, b, s in conn.execute("SELECT from_no, to_no, seconds FROM subway_links")}
+        for no, (name, lat, lon) in st.items():
+            self.stops[f"M{no}"] = (f"{name}역", lat, lon)
+        order = sorted(st)
+        for cd, seq in (("M1+", order), ("M1-", order[::-1])):
+            self.route_info[cd] = ("Line 1", SUBWAY_HEADWAY_MIN)
+            for i, no in enumerate(seq):
+                here, sid = ("R", cd, i), f"M{no}"
+                self.edges[("S", sid)].append((here, SUBWAY_HEADWAY_MIN / 2 + TRANSFER_PENALTY_MIN, "board", cd))
+                self.edges[here].append((("S", sid), 0.0, "alight", cd))
+                if i + 1 < len(seq) and (no, seq[i + 1]) in secs:
+                    minutes = (secs[(no, seq[i + 1])] + SUBWAY_DWELL_S) / 60
+                    self.edges[here].append((("R", cd, i + 1), minutes, "ride", cd))
 
     def _grid(self):
         grid = defaultdict(list)
@@ -187,10 +211,12 @@ class Router:
                 lines.append(f"walk {leg[4]:.0f} min" + (f" to {name(leg[3])}" if leg[3] else ""))
             elif kind == "wait":
                 no, interval = self.route_info[leg[1]]
-                lines.append(f"wait for bus {no} (every {interval} min): ~{leg[4] - TRANSFER_PENALTY_MIN:.0f} min")
+                what = "subway" if leg[1].startswith("M1") else "bus"
+                lines.append(f"wait for {what} {no} (every {interval} min): ~{leg[4] - TRANSFER_PENALTY_MIN:.0f} min")
             elif kind == "ride":
                 no = self.route_info[leg[1]][0]
-                lines.append(f"bus {no}: {name(leg[2])} → {name(leg[3])}, {leg[5]} stops, ~{leg[4]:.0f} min")
+                what = "subway" if leg[1].startswith("M1") else "bus"
+                lines.append(f"{what} {no}: {name(leg[2])} → {name(leg[3])}, {leg[5]} stops, ~{leg[4]:.0f} min")
         shown = total - TRANSFER_PENALTY_MIN * sum(1 for l in legs if l[0] == "wait")
         return f"Estimated {shown:.0f} min (estimate: headways and average speeds, not a timetable)\n  " \
             + "\n  ".join(lines)
