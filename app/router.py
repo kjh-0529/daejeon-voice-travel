@@ -28,6 +28,8 @@ WALK_LINK_M = 500         # stop-to-stop walking links
 ACCESS_M = 700            # walking from the start / to the end
 ACCESS_MAX_M = 1500       # widened when fewer than 3 stops are that close (hills, parks)
 MAX_WALK_ONLY_MIN = 40    # longer walk-only answers are reported as "no route"
+WALK_WEIGHT = 1.5         # a walking minute counts 1.5x when choosing (shown as real minutes),
+                          # so a bus wins over a slightly shorter but long walk
 TRANSFER_PENALTY_MIN = 3  # discourages needless changes
 DEFAULT_KMH = 18          # used when a route's RUN_TM gives an implausible speed
 SPEED_RANGE_KMH = (8, 40)
@@ -127,22 +129,22 @@ class Router:
         start_links = [(("S", sid), walk_min(m), "walk", None) for sid, m in self.access(*start)]
         end_links = dict(self.access(*end))
         direct = walk_min(metres(*start, *end))
-        result = (direct, [("walk", None, None, None, direct)])
+        best_cost, legs = direct * WALK_WEIGHT, [("walk", None, None, None, direct)]
         while heap:
-            t, node = heapq.heappop(heap)
-            if t > best.get(node, math.inf) or t >= result[0]:
+            t, node = heapq.heappop(heap)  # t is the weighted cost, not the shown time
+            if t > best.get(node, math.inf) or t >= best_cost:
                 continue
             if node[0] == "S" and node[1] in end_links:
-                total = t + walk_min(end_links[node[1]])
-                if total < result[0]:
-                    result = (total, self._legs(prev, node, end_links[node[1]]))
+                cost = t + walk_min(end_links[node[1]]) * WALK_WEIGHT
+                if cost < best_cost:
+                    best_cost, legs = cost, self._legs(prev, node, end_links[node[1]])
             nexts = start_links if node == ("START",) else self.edges.get(node, [])
             for nxt, w, kind, cd in nexts:
-                nt = t + w
+                nt = t + (w * WALK_WEIGHT if kind == "walk" else w)
                 if nt < best.get(nxt, math.inf):
                     best[nxt], prev[nxt] = nt, (node, kind, cd, w)
                     heapq.heappush(heap, (nt, nxt))
-        return result
+        return sum(l[4] for l in legs), legs  # real minutes (wait legs still hold the penalty)
 
     def _legs(self, prev, node, last_walk_m):
         steps = []

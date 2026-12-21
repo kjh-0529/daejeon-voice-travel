@@ -54,7 +54,7 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Task | Owner | Done when | Status |
 |---|---|---|---|
 | Shortest path with transfers (bus + walk), travel-time estimate labelled as an estimate | C | Route and time for A→B | 🔄 Draft in `app/router.py`; waiting for a run on real data |
-| Compare 5 familiar trips with a map app | Me | Error table | 🔄 3 of 5: art museum → Daedong mural village 47 vs 47–48 min (maps use the subway); Namganjeongsa → literature museum 29 vs 24/43; CNU museum → Sangso forest failed (no stop within 700 m), fixed by widening to 1,500 m, re-run pending |
+| Compare 5 familiar trips with a map app | Me | Error table | 🔄 3 of 5: art museum → Daedong mural village 47 vs 47–48 min (maps use the subway); Namganjeongsa → literature museum 29 vs 24/43; CNU museum → Sangso forest failed (no stop within 700 m), fixed by widening to 1,500 m, re-run after fixes: CNU museum → Sangso forest 112 vs 107–120 min with the same buses and transfer stop; art museum → mural village 66 vs 47–48 (maps use the subway) |
 | Day-trip itinerary: pick places, order visits, respect opening hours (`ok` rows only, others flagged) | C | One itinerary from a start point and time | ⬜ |
 | Taxi option: road distance, car time and fare estimate (fares as reported for 2026-11-01; official notice not yet checked) | C | Shown with every route | 🔄 Added to `app/router.py`; tests pass |
 | Subway: adjacent-station times from `getTimeDist01` | C | Stretch: only if the bus router is done | ⬜ |

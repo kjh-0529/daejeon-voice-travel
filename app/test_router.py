@@ -83,6 +83,14 @@ class TestRouter(unittest.TestCase):
         # 5.4 km road: 4,590 m by distance -> 4,800 + 24 x 100; 117 s slow -> 4 x 100; = 7,600
         self.assertEqual((t["fare_low"], t["fare_high"]), (6800, 8700))  # 7,600 x 0.9 / x 1.15
 
+    def test_weighted_choice_reports_real_minutes(self):
+        # B to a point 1.6 km north (toward D): walking ~28 min; bus 2 to D and walking
+        # back ~400 m is ~23 min. The answer must show real minutes, not weighted cost.
+        target = (STOPS["B"][0] + 1600 / 110574, STOPS["B"][1])
+        total, legs = self.r.route(STOPS["B"], target)
+        self.assertIn("ride", [l[0] for l in legs])
+        self.assertAlmostEqual(total - router.TRANSFER_PENALTY_MIN, 10 + 6 + 400 * 1.3 / 75, delta=0.2)
+
     def test_far_end_widens_access(self):
         # 1 km north of D: no stop within 700 m, so the search widens to 1,500 m.
         far = (STOPS["D"][0] + 1000 / 110574, STOPS["D"][1])
