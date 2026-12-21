@@ -35,13 +35,22 @@ CREATE TABLE IF NOT EXISTS subway_links (
 """
 
 
-def time_dist(session, key, a, b):
-    r = session.get(URL, params={"serviceKey": key, "_type": "json", "strstnno": a, "endstnno": b},
-                    timeout=20)
-    try:
-        body = parse_response(r.text)
-    except ApiError as e:
-        raise ApiError(redact(str(e), key))
+def time_dist(session, key, a, b, retries=4):
+    """(seconds, km) from station a to b. The gateway sometimes answers SERVICETIMEOUT_ERROR
+    when its backend is slow, so that and network errors are retried with a growing pause."""
+    for attempt in range(retries + 1):
+        try:
+            r = session.get(URL, timeout=20, params={
+                "serviceKey": key, "_type": "json", "strstnno": a, "endstnno": b})
+            body = parse_response(r.text)
+            break
+        except (ApiError, requests.RequestException) as e:
+            msg = redact(str(e), key)
+            transient = "TIMEOUT" in msg.upper() or isinstance(e, requests.RequestException)
+            if not transient or attempt == retries:
+                raise ApiError(f"{a}→{b}: {msg}")
+            print(f"  {a}→{b}: {msg.split(' (')[0]}, retry {attempt + 1}/{retries} in {2 ** (attempt + 1)} s")
+            time.sleep(2 ** (attempt + 1))
     item = body["item"]
     return int(item["min"]) * 60 + int(item["sec"]), float(item["distfloat"])
 
@@ -58,7 +67,15 @@ def station_position(conn, name):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", default="data/places.db")
+    ap.add_argument("--pair", nargs=2, type=int, metavar=("FROM", "TO"),
+                    help="only ask for one pair (e.g. 101 102) and print it; nothing is saved")
     args = ap.parse_args()
+    if args.pair:
+        try:
+            s, km = time_dist(requests.Session(), load_key(), *args.pair)
+        except ApiError as e:
+            sys.exit(f"API error: {e}")
+        sys.exit(print(f"{args.pair[0]} → {args.pair[1]}: {s // 60} min {s % 60} s, {km} km"))
     conn = sqlite3.connect(args.db)
     conn.executescript(SCHEMA)
     key = load_key()
@@ -69,7 +86,7 @@ def main():
             s, km = time_dist(session, key, a, b)
             links.append((a, b, s, km))
             print(f"  {na} → {nb}: {s // 60} min {s % 60} s, {km} km")
-            time.sleep(0.1)
+            time.sleep(0.5)
         whole_s, whole_km = time_dist(session, key, 101, 122)
     except ApiError as e:
         sys.exit(f"API error: {e}")
