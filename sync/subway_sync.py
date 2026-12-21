@@ -51,8 +51,14 @@ def time_dist(session, key, a, b, retries=4):
                 raise ApiError(f"{a}→{b}: {msg}")
             print(f"  {a}→{b}: {msg.split(' (')[0]}, retry {attempt + 1}/{retries} in {2 ** (attempt + 1)} s")
             time.sleep(2 ** (attempt + 1))
-    item = body["item"]
-    return int(item["min"]) * 60 + int(item["sec"]), float(item["distfloat"])
+    # Live answers put the result at body.item; the API page documents body.items.item.
+    item = body.get("item") or (body.get("items") or {}).get("item")
+    if isinstance(item, list):
+        item = item[0] if item else None
+    if not item:
+        raise ApiError(f"{a}→{b}: no result (are the station codes right?)")
+    # The API page types every field as a string, so read them through float.
+    return int(float(item["min"])) * 60 + int(float(item["sec"])), float(item["distfloat"])
 
 
 def station_position(conn, name):

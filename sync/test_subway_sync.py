@@ -41,6 +41,16 @@ class TimeDist(unittest.TestCase):
             m.time_dist(s, "k", 101, 102)
         self.assertEqual(s.calls, 1)
 
+    def test_documented_shape_with_strings(self):
+        doc = ('{"response":{"header":{"resultCode":"00","resultMsg":"NORMAL SERVICE."},"body":{"items":'
+               '{"item":{"distfloat":"8.5","fee":"1400","min":"16","sec":"40"}}}}}')
+        self.assertEqual(m.time_dist(FakeSession([doc]), "k", 101, 122), (1000, 8.5))
+
+    def test_empty_result_says_so(self):
+        empty = '{"response":{"header":{"resultCode":"00","resultMsg":"NORMAL SERVICE."},"body":{"items":""}}}'
+        with self.assertRaisesRegex(m.ApiError, "no result"):
+            m.time_dist(FakeSession([empty]), "k", 101, 999)
+
 
 if __name__ == "__main__":
     unittest.main()
