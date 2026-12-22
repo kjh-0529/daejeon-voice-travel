@@ -14,9 +14,10 @@ from test_router import STOPS, network  # noqa: E402
 START, END = 600, 1080  # 10:00-18:00
 
 
-def place(pid, stop, hours=(540, 1080), closed=False, stay=60):
+def place(pid, stop, hours=(540, 1080), closed=False, stay=60, featured=True):
     return {"id": pid, "title": pid, "at": STOPS[stop], "hours": hours, "closed": closed,
-            "stay": stay, "check": hours is None, "raw": "매주 다름"}
+            "stay": stay, "check": hours is None,
+            "featured": featured, "raw": "매주 다름"}
 
 
 def names(items):
@@ -91,6 +92,10 @@ class TestItinerary(unittest.TestCase):
         items, _ = self.plan([place("mid", "B")])
         items[0]["place"]["hours"] = (700, 800)
         self.assertEqual(it.problems(self.r, items, START, END), ["mid: outside its opening hours"])
+
+    def test_featured_first_and_no_libraries(self):
+        ps = [place("plain", "A", featured=False), place("known", "B"), place("구립도서관", "A")]
+        self.assertEqual(names(self.plan(ps)[0]), ["known", "plain"])
 
     def test_load_places(self):
         conn = network()

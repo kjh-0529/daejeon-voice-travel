@@ -2,7 +2,8 @@
 
 Greedy: from where you are, go to the place where the visit can begin soonest, repeat.
 Squares, parks and streets that never close count as further away than they are, or a
-trip from the station would only see what lies around it. The day ends back at the start.
+trip from the station would only see what lies around it. So do places not listed in
+app/featured.txt; libraries and the like are never suggested. The day ends back at the start.
 A place is added on its own only if the whole visit fits its opening hours, read either
 with certainty (parse_status 'ok') or as the span common to every season and day listed
 (hours.safe_hours), which is marked for the user to check. Places asked for with --must
@@ -17,6 +18,7 @@ import argparse
 import datetime
 import math
 import os
+import re
 import sqlite3
 import sys
 
@@ -30,7 +32,10 @@ MAX_PLACES = 4
 LUNCH_FROM, LUNCH_MIN = 11 * 60 + 30, 60
 NO_LUNCH_AFTER = 13 * 60 + 30    # trips starting later than this skip lunch
 MAX_WAIT_MIN = 30                # longest wait for a door to open while there are other options
-ALL_DAY_PENALTY_MIN = 40         # for places open 24 h; a guess, until there is popularity data
+ALL_DAY_PENALTY_MIN = 40         # for places open 24 h; both penalties are guesses, as TourAPI
+UNLISTED_PENALTY_MIN = 60        # says nothing about how popular a place is
+FEATURED = os.path.join(os.path.dirname(__file__), "featured.txt")
+NOT_SIGHTS = re.compile("도서관|문화원|연수원|문화센터|교육센터|전수교육관|문예회관|예술회관|라운지|컨벤션")
 ROUTED = 10                      # nearest candidates sent to the router per step (~65 ms each)
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
@@ -46,10 +51,16 @@ def hhmm(minutes):
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
+def load_featured(path=FEATURED):
+    with open(path, encoding="utf-8") as f:
+        lines = [line.strip().replace(" ", "") for line in f]
+    return [line for line in lines if line and not line.startswith("#")]
+
+
 def load_places(conn, weekday):
     """All places with coordinates; 'hours' is (open, close) in minutes, or None if
     unreadable; 'check' is True unless they were read with certainty."""
-    out = []
+    out, featured = [], load_featured()
     for cid, ctype, title, lat, lon, o, c, closed, status, use, rest in conn.execute(
             "SELECT p.contentid, p.contenttypeid, p.title, p.lat, p.lon, h.open_time, h.close_time, "
             "h.closed_weekdays, h.parse_status, h.usetime_raw, h.restdate_raw FROM places p "
@@ -66,6 +77,7 @@ def load_places(conn, weekday):
                 hours = hours[0], hours[1] + 1440  # closes after midnight
         out.append({"id": cid, "title": title, "at": (lat, lon), "hours": hours,
                     "closed": weekday in days, "days": days, "check": status != "ok",
+                    "featured": any(f in title.replace(" ", "") for f in featured),
                     "stay": STAY_MIN.get(ctype, 60),
                     "raw": " / ".join(clean(t).replace("\n", " ") for t in (use, rest) if t)})
     return out
@@ -87,7 +99,8 @@ def travel(router, a, b):
 
 
 def penalty(p):
-    return ALL_DAY_PENALTY_MIN if p["hours"] and p["hours"][1] - p["hours"][0] >= 1440 else 0
+    all_day = p["hours"] and p["hours"][1] - p["hours"][0] >= 1440
+    return (ALL_DAY_PENALTY_MIN if all_day else 0) + (0 if p["featured"] else UNLISTED_PENALTY_MIN)
 
 
 def least_min(a, b):
@@ -133,7 +146,8 @@ def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
     must_ids = {p["id"] for p in must}
     left_out = [(p, "may be closed that day" if p["check"] else "closed that day") for p in must if p["closed"]]
     must = [p for p in must if not p["closed"]]
-    others = [p for p in places if p["hours"] and not p["closed"] and p["id"] not in must_ids]
+    others = [p for p in places if p["hours"] and not p["closed"] and p["id"] not in must_ids
+              and not NOT_SIGHTS.search(p["title"])]
     items, here, now, visits, back = [], start_at, start, 0, None
     lunch_done = start > NO_LUNCH_AFTER
     while visits < max_places:
@@ -244,6 +258,9 @@ def main():
             print(f"- {p['title']}: {read}\n    {p['raw'] or 'no text'}")
         print(f"\nCertain: {len(places) - len(unsure)}; safe span, to check: {len(usable)}; "
               f"not usable: {len(unsure) - len(usable)}")
+        titles = [p["title"].replace(" ", "") for p in places if p["hours"]]
+        lost = [f for f in load_featured() if not any(f in t for t in titles)]
+        print(f"In featured.txt but without usable hours or not in the data: {', '.join(lost) or 'none'}")
         return
     lat, lon, name = resolve(conn, args.src)
     router = Router(conn, weekday if weekday in ("sat", "sun") else "weekday")

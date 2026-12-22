@@ -95,7 +95,7 @@ def parse_hours(usetime, restdate):
 
 
 # Closures that only matter on public holidays, which the itinerary does not check.
-_HOLIDAY = re.compile(r"1월\s*1일|신정|구정|설날|설|추석|명절|(?:법정|국정)?\s*공휴일|성탄절|크리스마스|연휴|당일|전날|다음\s*날"
+_HOLIDAY = re.compile(r"1월\s*1일|신정|구정|설날|설|추석|명절|(?:법정|국정|임시|정부지정\s*임시)?\s*공휴일|성탄절|크리스마스|근로자의\s*날|(?:창립|개교)기념일(?:\s*\([^)]*\))?|연휴(?:\s*\d일)?|당일|전날|다음\s*날"
                       r"|연중\s*무휴|휴무|휴관|휴원|매년|및|과|와|각")
 # Closed for part of the year or on dates: not safe to guess from.
 _DATED = re.compile(r"\d+\s*월|\d+\s*일|말일|[동하]절기|[동하]계|겨울|여름|임시|기간|공사|폐쇄|폐관")
@@ -119,6 +119,8 @@ def safe_hours(usetime, restdate):
     use, rest = clean(usetime), clean(restdate)
     if not rest or "오후" in use or re.search(r"\bPM\b", use, re.I):
         return None  # no word on closures, or a 12-hour clock
+    if re.search(r"휴게|점심|브레이크", use):
+        return None  # the common span would be the break itself (seen live: 숲체원 12:00-13:00)
     closures = "\n".join(_CLOSURE_LINE.findall(use))
     for text in (rest, closures):
         if _DATED.search(_HOLIDAY.sub("", text)):
@@ -126,7 +128,7 @@ def safe_hours(usetime, restdate):
     closed, _ = parse_restdate(rest + "\n" + closures)
     if closed is None:
         # No weekday named: fine only if nothing but holidays is mentioned.
-        if re.search(r"\w", _HOLIDAY.sub("", rest + closures)):
+        if re.search(r"\w", _HOLIDAY.sub("", (rest + closures).replace("매주", "").replace("주말", ""))):
             return None
         closed = ""
     spans = [(_hhmm(h1, m1), _hhmm(h2, m2)) for h1, m1, h2, m2 in _RANGE.findall(use)]
@@ -142,6 +144,6 @@ def safe_hours(usetime, restdate):
     if end <= start:
         return None
     days = set(closed.split(",")) - {""}
-    if weekdays_only(use):
+    if weekdays_only(use) or "주말" in rest:
         days |= {"sat", "sun"}
     return start, end, ",".join(d for d in WEEKDAYS.values() if d in days)
