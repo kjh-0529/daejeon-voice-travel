@@ -173,13 +173,15 @@ class Assistant:
 
     def _reply(self):
         """Call Claude until it answers, running the tools it asks for."""
+        # If a safety check declines by mistake, another Claude model answers instead.
+        # Haiku has no such fallback.
+        fallback = {} if "haiku" in self.model else {
+            "betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
         for _ in range(MAX_STEPS):
             r = self.client.beta.messages.create(
                 model=self.model, max_tokens=16000, tools=self.tools, messages=self.messages,
                 system=f"{SYSTEM}\n\nToday is {self.today} ({WEEKDAYS[self.today.weekday()]}).",
-                output_config={"effort": EFFORT}, cache_control={"type": "ephemeral"},
-                # If a safety check declines by mistake, another Claude model answers instead.
-                betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+                output_config={"effort": EFFORT}, cache_control={"type": "ephemeral"}, **fallback)
             u = r.usage
             self.stats["calls"] += 1
             self.stats["in"] += u.input_tokens + (u.cache_read_input_tokens or 0)

@@ -34,6 +34,7 @@ class FakeClaude:
 
     def create(self, **kw):
         self.sent.append(list(kw["messages"]))
+        self.last = kw
         r = self.script.pop(0)
         if isinstance(r, Exception):
             raise r
@@ -96,6 +97,14 @@ class TestAssistant(unittest.TestCase):
         self.assertIn("Back at the start", plan)
         with self.assertRaises(ValueError):
             a.plan_day("A", "2026-12-22", "18:00", "10:00")
+
+    def test_haiku_is_sent_without_fallbacks(self):
+        a, fake = assistant(text("안녕하세요."), text("안녕하세요."))
+        a.ask("안녕")
+        self.assertEqual(fake.last["fallbacks"], "default")
+        a.model = "claude-haiku-5-5"
+        a.ask("안녕")
+        self.assertNotIn("fallbacks", fake.last)
 
     def test_number_check(self):
         known = agent.known_numbers("13:05~14:00 bus 605, about 4,800~5,500 won, 9.6 km")
