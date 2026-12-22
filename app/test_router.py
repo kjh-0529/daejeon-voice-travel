@@ -128,6 +128,9 @@ class TestRouter(unittest.TestCase):
         self.assertEqual([r.route_info[l[1]][0] for l in legs if l[0] == "ride"], ["Line 1"])
         self.assertAlmostEqual(total, 5 + 3 + 4, places=3)
 
+    def test_short_taxi_costs_at_least_the_base_fare(self):
+        self.assertEqual(router.taxi_estimate(STOPS["A"], (LAT, LON + DLON / 10))["fare_low"], 4800)
+
     def test_far_end_widens_access(self):
         # 1 km north of D: no stop within 700 m, so the search widens to 1,500 m.
         far = (STOPS["D"][0] + 1000 / 110574, STOPS["D"][1])

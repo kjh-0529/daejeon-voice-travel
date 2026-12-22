@@ -70,7 +70,7 @@ python app\router.py --from "대전시립미술관" --to "대동벽화마을"
 2. ✅ 경로 1이 지도 앱과 같은 618번 → 정부청사역 → 대동역으로 나옴: 60분(지도 47~48분).
 3. **택시 추정 검증**: 경로 3개의 자동차 거리·시간과 카카오T 요금을 지도 앱에서 확인해 `app/router.py`의 `CAR_KMH`, `ROAD_FACTOR`를 맞춥니다. 요금 상수는 대전시 공식 고시로 확인합니다.
 4. **Day 3 손 검사**: 장소 10곳 지도 확인, `python sync\tourapi_hours.py --report-only --status partial` 검토.
-5. **Day 5**: 하루 일정 만들기(장소 + 경로 계산 + 운영시간 `ok`만 사용).
+5. **Day 5**: 하루 일정 초안 `app/itinerary.py`를 실제 데이터로 실행해 확인: `python app\itinerary.py --from "대전역"`
 6. **Day 6~7**: LLM 선택(결정 14), 음성(Whisper small + TTS), Gradio, AWS 배포, HTTPS, 10문항 평가, README. 세부 일정은 `docs/schedule.ko.md`에 있습니다.
 
 ## 6. Claude와 다시 이어갈 때

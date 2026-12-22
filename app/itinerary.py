@@ -1,0 +1,216 @@
+"""Build a one-day Daejeon itinerary from places, opening hours and the router.
+
+Greedy: from where you are, go to the place where the visit can begin soonest, repeat.
+A place is added on its own only if its opening hours were read with certainty
+(parse_status 'ok') and the whole visit fits inside them. Places asked for with --must
+are tried first and may have uncertain hours; those are marked for the user to check.
+
+Usage (from the repository root):
+    python app/itinerary.py --from "대전역" --date 2026-12-23 --start 10:00 --end 18:00
+    python app/itinerary.py --from "대전역" --must "대전시립미술관" --must "한밭수목원"
+"""
+import argparse
+import datetime
+import math
+import os
+import sqlite3
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sync"))
+from hours import clean  # noqa: E402
+from router import (MAX_WALK_ONLY_MIN, SPEED_RANGE_KMH, Router, describe_taxi,  # noqa: E402
+                    metres, resolve, taxi_estimate)
+
+STAY_MIN = {12: 60, 14: 90}      # attraction, cultural site: assumptions, not in the data
+MAX_PLACES = 4
+LUNCH_FROM, LUNCH_MIN = 11 * 60 + 30, 60
+NO_LUNCH_AFTER = 13 * 60 + 30    # trips starting later than this skip lunch
+MAX_WAIT_MIN = 30                # longest wait for a door to open while there are other options
+ROUTED = 10                      # nearest candidates sent to the router per step (~65 ms each)
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def to_min(hhmm):
+    h, m = hhmm.split(":")
+    if not (0 <= int(h) <= 24 and 0 <= int(m) < 60):
+        raise ValueError(f"not a time: {hhmm}")
+    return int(h) * 60 + int(m)
+
+
+def hhmm(minutes):
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def load_places(conn, weekday):
+    """All places with coordinates; 'hours' is (open, close) in minutes, or None if uncertain."""
+    out = []
+    for cid, ctype, title, lat, lon, o, c, closed, status, use, rest in conn.execute(
+            "SELECT p.contentid, p.contenttypeid, p.title, p.lat, p.lon, h.open_time, h.close_time, "
+            "h.closed_weekdays, h.parse_status, h.usetime_raw, h.restdate_raw FROM places p "
+            "LEFT JOIN place_hours h USING (contentid) WHERE p.lat IS NOT NULL ORDER BY p.contentid"):
+        hours = None
+        if status == "ok":
+            hours = to_min(o), to_min(c)
+            if hours[1] <= hours[0]:
+                hours = hours[0], hours[1] + 1440  # closes after midnight
+        out.append({"id": cid, "title": title, "at": (lat, lon), "hours": hours,
+                    "closed": status == "ok" and weekday in closed.split(","),
+                    "stay": STAY_MIN.get(ctype, 60),
+                    "raw": " / ".join(clean(t).replace("\n", " ") for t in (use, rest) if t)})
+    return out
+
+
+def find_place(places, text):
+    hits = [p for p in places if text in p["title"]]
+    if not hits:
+        raise ValueError(f"No place matches '{text}'")
+    return min(hits, key=lambda p: len(p["title"]))
+
+
+def travel(router, a, b):
+    """(whole minutes, legs, total), or None when there is no bus, subway or short walk."""
+    total, legs = router.route(a, b)
+    if all(l[0] == "walk" for l in legs) and total > MAX_WALK_ONLY_MIN:
+        return None
+    return math.ceil(router.shown_minutes(total, legs)), legs, total
+
+
+def best_visit(router, here, now, end, places, max_wait):
+    """The visit that can begin soonest, as (begin, place, trip), or None."""
+    near = []
+    for p in places:
+        opens, closes = p["hours"] or (0, 1440)
+        d = metres(*here, *p["at"])
+        soonest = max(now + d / 1000 / SPEED_RANGE_KMH[1] * 60, opens)  # nothing beats 40 km/h
+        if soonest + p["stay"] <= min(closes, end):
+            near.append((d, p["id"], p))
+    near.sort()
+    for i in range(0, len(near), ROUTED):  # further places only if none of the nearer ones fits
+        found = []
+        for _, pid, p in near[i:i + ROUTED]:
+            trip = travel(router, here, p["at"])
+            if not trip:
+                continue
+            opens, closes = p["hours"] or (0, 1440)
+            arrive = now + trip[0]
+            begin = max(arrive, opens)
+            if begin - arrive <= max_wait and begin + p["stay"] <= min(closes, end):
+                found.append((begin, trip[0], pid, p, trip))
+        if found:
+            begin, _, _, p, trip = min(found, key=lambda f: f[:3])
+            return begin, p, trip
+    return None
+
+
+def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
+    """Return (items, left_out). Items are lunch or visit dicts in time order."""
+    if start >= end:
+        raise ValueError("the end time must be after the start time")
+    must = list({p["id"]: p for p in must}.values())
+    max_places = max(max_places, len(must))
+    must_ids = {p["id"] for p in must}
+    left_out = [(p, "closed that day") for p in must if p["closed"]]
+    must = [p for p in must if not p["closed"]]
+    others = [p for p in places if p["hours"] and not p["closed"] and p["id"] not in must_ids]
+    items, here, now, visits = [], start_at, start, 0
+    lunch_done = start > NO_LUNCH_AFTER
+    while visits < max_places:
+        if not lunch_done and now >= LUNCH_FROM and now + LUNCH_MIN <= end:
+            items.append({"kind": "lunch", "begin": now, "leave": now + LUNCH_MIN})
+            now, lunch_done = now + LUNCH_MIN, True
+        pick = best_visit(router, here, now, end, must, MAX_WAIT_MIN)
+        if not pick and visits + len(must) < max_places:  # keep room for the places asked for
+            pick = best_visit(router, here, now, end, others, MAX_WAIT_MIN)
+        pick = pick or best_visit(router, here, now, end, must, 1440)
+        if not pick:
+            break
+        begin, p, trip = pick
+        eat = max(now, LUNCH_FROM)
+        if not lunch_done and eat + LUNCH_MIN + trip[0] <= begin:  # eat instead of waiting at the door
+            items.append({"kind": "lunch", "begin": eat, "leave": eat + LUNCH_MIN})
+            now, lunch_done = eat + LUNCH_MIN, True
+        items.append({"kind": "visit", "place": p, "from": here, "depart": now,
+                      "arrive": now + trip[0], "begin": begin, "leave": begin + p["stay"],
+                      "legs": trip[1], "total": trip[2]})
+        here, now, visits = p["at"], begin + p["stay"], visits + 1
+        must = [m for m in must if m["id"] != p["id"]]
+        others = [m for m in others if m["id"] != p["id"]]
+    if items and items[-1]["kind"] == "lunch":
+        items.pop()  # nothing follows, so the day simply ends before lunch
+    left_out += [(p, "does not fit the time, or no route") for p in must]
+    return items, left_out
+
+
+def problems(router, items, start, end):
+    """Check a finished plan against its own data; an empty list means every time holds."""
+    bad, now = [], start
+    for it in items:
+        if it["kind"] == "visit":
+            p, name = it["place"], it["place"]["title"]
+            trip = travel(router, it["from"], p["at"])
+            if it["depart"] != now or not trip or it["arrive"] != now + trip[0]:
+                bad.append(f"{name}: travel time differs from the router")
+            if it["begin"] < it["arrive"] or it["leave"] - it["begin"] != p["stay"]:
+                bad.append(f"{name}: visit is cut short")
+            if p["closed"] or (p["hours"] and not p["hours"][0] <= it["begin"] < it["leave"] <= p["hours"][1]):
+                bad.append(f"{name}: outside its opening hours")
+        elif it["begin"] < now:
+            bad.append("lunch overlaps another item")
+        now = it["leave"]
+    if now > end:
+        bad.append("runs past the end time")
+    return bad
+
+
+def describe(router, items, left_out):
+    lines = []
+    for it in items:
+        if it["kind"] == "lunch":
+            lines.append(f"{hhmm(it['begin'])}–{hhmm(it['leave'])}  Lunch near where you are")
+            continue
+        p = it["place"]
+        lines.append(f"{hhmm(it['depart'])}  " + router.describe(it["total"], it["legs"]).replace("\n", "\n     "))
+        lines.append("       " + describe_taxi(taxi_estimate(it["from"], p["at"])))
+        wait = it["begin"] - it["arrive"]
+        lines.append(f"{hhmm(it['begin'])}–{hhmm(it['leave'])}  {p['title']}"
+                     + (f" (arrive {hhmm(it['arrive'])}, opens {hhmm(it['begin'])})" if wait else ""))
+        if p["hours"]:
+            lines.append(f"       open {hhmm(p['hours'][0])}–{hhmm(p['hours'][1])}")
+        else:
+            lines.append(f"       CHECK OPENING HOURS: {p['raw'] or 'none given'}")
+    if not items:
+        lines.append("No place fits this time window.")
+    lines += [f"Left out: {p['title']} ({why})" for p, why in left_out]
+    lines.append("Visit lengths are assumptions (60 or 90 min). Public holidays are not checked.")
+    return "\n".join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--db", default="data/places.db")
+    ap.add_argument("--from", dest="src", required=True, help="place, station, bus stop or lat,lon")
+    ap.add_argument("--date", type=datetime.date.fromisoformat, default=datetime.date.today())
+    ap.add_argument("--start", type=to_min, default="10:00")
+    ap.add_argument("--end", type=to_min, default="18:00", help="when the last visit must be over")
+    ap.add_argument("--must", action="append", default=[], help="a place to include (repeatable)")
+    args = ap.parse_args()
+    conn = sqlite3.connect(args.db)
+    weekday = WEEKDAYS[args.date.weekday()]
+    places = load_places(conn, weekday)
+    lat, lon, name = resolve(conn, args.src)
+    router = Router(conn, weekday if weekday in ("sat", "sun") else "weekday")
+    try:
+        must = [find_place(places, t) for t in args.must]
+        # Don't suggest the place you are already at, unless asked for.
+        items, left_out = build(router, [p for p in places if p["title"] != name],
+                                (lat, lon), args.start, args.end, must)
+    except ValueError as e:
+        sys.exit(str(e))
+    print(f"{args.date} ({weekday}) from {name}, {hhmm(args.start)}–{hhmm(args.end)}\n")
+    print(describe(router, items, left_out))
+    bad = problems(router, items, args.start, args.end)
+    print("Self-check: " + ("; ".join(bad) if bad else "all times fit the opening hours and the router"))
+
+
+if __name__ == "__main__":
+    main()

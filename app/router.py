@@ -211,6 +211,10 @@ class Router:
             legs.append(("walk", None, node, None, walk_min(last_walk_m)))
         return legs
 
+    def shown_minutes(self, total, legs):
+        """Real minutes: the total without the transfer penalties."""
+        return total - TRANSFER_PENALTY_MIN * sum(1 for l in legs if l[0] == "wait")
+
     def describe(self, total, legs):
         name = lambda n: self.stops[n[1]][0] if n and n[0] == "S" else (
             self.stops[self._sid(n)][0] if n and n[0] == "R" else "")
@@ -230,8 +234,7 @@ class Router:
                 no = self.route_info[leg[1]][0]
                 what = "subway" if leg[1].startswith("M1") else "bus"
                 lines.append(f"{what} {no}: {name(leg[2])} → {name(leg[3])}, {leg[5]} stops, ~{leg[4]:.0f} min")
-        shown = total - TRANSFER_PENALTY_MIN * sum(1 for l in legs if l[0] == "wait")
-        return f"Estimated {shown:.0f} min (estimate: headways and average speeds, not a timetable)\n  " \
+        return f"Estimated {self.shown_minutes(total, legs):.0f} min (estimate: headways and average speeds, not a timetable)\n  " \
             + "\n  ".join(lines)
 
     def _sid(self, rnode):
@@ -253,7 +256,7 @@ def taxi_estimate(start, end):
     minutes = road_m / 1000 / CAR_KMH * 60
     fare = taxi_fare(road_m * (1 - SLOW_SHARE), minutes * 60 * SLOW_SHARE)
     low, high = (round(fare * f, -2) for f in (0.9, 1.15))
-    return {"km": road_m / 1000, "minutes": minutes, "fare_low": int(low), "fare_high": int(high)}
+    return {"km": road_m / 1000, "minutes": minutes, "fare_low": max(int(low), TAXI_BASE_WON), "fare_high": int(high)}
 
 
 def describe_taxi(t):
@@ -263,13 +266,19 @@ def describe_taxi(t):
 
 
 def resolve(conn, text):
-    """'36.35,127.38' or a place title from the places table."""
+    """'36.35,127.38', a subway station ('대전역'), a place title, or an exact bus stop name."""
     try:
         lat, lon = (float(x) for x in text.split(","))
         return lat, lon, text
     except ValueError:
-        row = conn.execute("SELECT lat, lon, title FROM places WHERE title LIKE ? "
-                           "ORDER BY LENGTH(title) LIMIT 1", (f"%{text}%",)).fetchone()
+        row = None
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='subway_stations'").fetchone():
+            row = conn.execute("SELECT lat, lon, name || '역' FROM subway_stations "
+                               "WHERE name || '역' = ? AND lat IS NOT NULL", (text,)).fetchone()
+        row = row or conn.execute("SELECT lat, lon, title FROM places WHERE title LIKE ? "
+                                  "ORDER BY LENGTH(title) LIMIT 1", (f"%{text}%",)).fetchone()
+        row = row or conn.execute("SELECT lat, lon, name FROM bus_route_stops WHERE name = ? LIMIT 1",
+                                  (text,)).fetchone()
         if not row:
             raise SystemExit(f"No place matches '{text}'")
         return row
