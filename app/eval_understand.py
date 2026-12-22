@@ -26,7 +26,8 @@ def d(day):
 
 
 # "tuned": used while writing the prompt and the rules. "new": written before the first run
-# on them and not used for tuning, so this set is the fairer measure.
+# on them and not used for tuning, so this set is the fairer measure. "food": written before the
+# first run too, when restaurants were added.
 SETS = {"tuned": [
     ("대전시립미술관에서 대동벽화마을까지 어떻게 가?", dict(intent="route", origin="대전시립미술관", destination="대동벽화마을")),
     ("내일 10시에 대전역에서 출발해서 이응노미술관이랑 한밭수목원 들르는 하루 코스 짜줘",
@@ -69,6 +70,18 @@ SETS = {"tuned": [
     ("동구에 있는 문학관 오늘 문 열었어?", dict(intent="place", query="문학관", area="동구", date=d(22))),
     ("9시 반에 반석역에서 만나서 오후 4시에 헤어질 건데 하루 일정 추천해 줘, 화폐박물관 포함해서",
      dict(intent="plan", origin="반석역", start_time="09:30", end_time="16:00", must_visit=["화폐박물관"])),
+], "food": [
+    ("한밭수목원 근처 맛집 추천해줘", dict(intent="food", near="한밭수목원")),
+    ("대전역 근처에 칼국수 잘하는 집 있어?", dict(intent="food", near="대전역", menu="칼국수")),
+    ("유성구에서 저녁 먹을 만한 곳 알려줘", dict(intent="food", area="유성구")),
+    ("내일 점심에 국립중앙과학관 주변에서 밥 먹을 데 있을까", dict(intent="food", near="국립중앙과학관", date=d(23))),
+    ("대전 맛집 알려줘", dict(intent="food")),
+    ("이응노미술관 옆에 카페 있어?", dict(intent="food", near="이응노미술관", menu="카페")),
+    ("중구에 두부두루치기 파는 식당 어디야", dict(intent="food", area="중구", menu="두부두루치기")),
+    ("배고픈데 유성온천역 근처에서 뭐 먹지", dict(intent="food", near="유성온천역")),
+    ("성심당 몇 시에 문 닫아?", dict(intent="place", query="성심당")),
+    ("토요일에 대전역에서 출발해서 뿌리공원 들르고 맛집도 가는 코스 짜줘",
+     dict(intent="plan", origin="대전역", date=d(26), must_visit=["뿌리공원"])),
 ]}
 
 

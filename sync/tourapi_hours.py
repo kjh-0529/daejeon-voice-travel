@@ -1,7 +1,7 @@
-"""Fetch opening hours for the places in data/places.db (TourAPI detailIntro2).
+"""Fetch opening hours, and restaurants' main dish, for data/places.db (TourAPI detailIntro2).
 
 One call per place, so only places without hours are fetched unless --refresh is
-given (184 places today; the daily limit is 1,000 calls). Raw text is kept next
+given (184 sights plus the restaurants; the daily limit is 1,000 calls). Raw text is kept next
 to the parsed values, and a sample of 20 is printed for a person to check.
 
 Usage (from the repository root, after tourapi_sync.py):
@@ -35,9 +35,16 @@ CREATE TABLE IF NOT EXISTS place_hours (
     close_time       TEXT,
     closed_weekdays  TEXT,   -- "mon,tue"; "" = no weekly closure; NULL = unknown
     parse_status     TEXT NOT NULL,   -- ok | partial | unparsed
-    fetched_at       TEXT NOT NULL
+    fetched_at       TEXT NOT NULL,
+    menu             TEXT    -- restaurants only
 )
 """
+
+
+def prepare(conn):
+    conn.execute(SCHEMA)
+    if not conn.execute("SELECT 1 FROM pragma_table_info('place_hours') WHERE name = 'menu'").fetchone():
+        conn.execute("ALTER TABLE place_hours ADD COLUMN menu TEXT")  # a file made before restaurants
 
 
 def todo(conn, refresh):
@@ -51,14 +58,15 @@ def fetch_one(session, key, contentid, ctype):
     body = call(session, key, "detailIntro2", {"contentId": contentid, "contentTypeId": ctype})
     items = as_list(body.get("items"))
     if not items:
-        return None, None
+        return None, None, None
     use_f, rest_f = FIELDS.get(ctype, ("usetime", "restdate"))
-    return clean(items[0].get(use_f)), clean(items[0].get(rest_f))
+    menu = clean(items[0].get("firstmenu")) or clean(items[0].get("treatmenu"))
+    return clean(items[0].get(use_f)), clean(items[0].get(rest_f)), menu
 
 
-def save(conn, contentid, use, rest, fetched_at):
+def save(conn, contentid, use, rest, fetched_at, menu=None):
     row = {"contentid": contentid, "usetime_raw": use or None, "restdate_raw": rest or None,
-           "fetched_at": fetched_at, **parse_hours(use, rest)}
+           "fetched_at": fetched_at, "menu": menu or None, **parse_hours(use, rest)}
     cols = ", ".join(row)
     conn.execute(f"INSERT OR REPLACE INTO place_hours ({cols}) VALUES ({', '.join('?' * len(row))})",
                  list(row.values()))
@@ -102,7 +110,7 @@ def main():
         sys.exit(f"{args.db} not found; run sync/tourapi_sync.py first.")
 
     conn = sqlite3.connect(args.db)
-    conn.execute(SCHEMA)
+    prepare(conn)
     if args.report_only:
         reparse(conn)
         report(conn, args.sample, args.status)
@@ -114,8 +122,8 @@ def main():
     print(f"Fetching hours for {len(places)} places")
     try:
         for i, (cid, ctype) in enumerate(places, 1):
-            use, rest = fetch_one(session, key, cid, ctype)
-            save(conn, cid, use, rest, fetched_at)
+            use, rest, menu = fetch_one(session, key, cid, ctype)
+            save(conn, cid, use, rest, fetched_at, menu)
             if i % 20 == 0:
                 conn.commit()  # keep progress if the daily limit stops us midway
                 print(f"  {i}/{len(places)}")

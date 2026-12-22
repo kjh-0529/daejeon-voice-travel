@@ -48,7 +48,7 @@ def assistant(*script):
     for cid, title, stop in (("1", "대전 시립미술관", "A"), ("2", "시골길", "C")):
         conn.execute("INSERT INTO places (contentid, contenttypeid, title, addr1, lat, lon, fetched_at) "
                      "VALUES (?,14,?,'대전광역시 서구',?,?,'')", (cid, title, *STOPS[stop]))
-        conn.execute("INSERT INTO place_hours VALUES (?,'','','09:00','18:00','mon','ok','')", (cid,))
+        conn.execute("INSERT INTO place_hours VALUES (?,'','','09:00','18:00','mon','ok','',NULL)", (cid,))
     fake = FakeClaude(*script)
     return agent.Assistant(conn, fake, today=TODAY), fake
 

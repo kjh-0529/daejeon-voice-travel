@@ -8,6 +8,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(__file__))
 import local_agent as la  # noqa: E402
 from test_agent import TODAY, assistant  # noqa: E402
+from test_router import STOPS  # noqa: E402
 
 
 class Fixed(la.LocalAssistant):
@@ -41,6 +42,22 @@ class TestLocal(unittest.TestCase):
                        "부모님이랑 대전 여행 추천 좀")
         self.assertEqual(form, {"intent": "plan", "must_visit": []})
 
+    def test_words_around_a_place_or_dish_are_dropped(self):
+        tidy = lambda q, **form: la.tidy(form, q)
+        self.assertEqual(tidy("대전역 근처에서 코스", intent="plan", must_visit=["대전역 근처"]),
+                         {"intent": "plan", "origin": "대전역", "must_visit": []})
+        for said, want in (("국밥집", "국밥"), ("맛집", ""), ("맛있는 데", ""), ("카페", "카페"), ("칼국수", "칼국수")):
+            self.assertEqual(tidy(f"A 옆 {said}", intent="food", near="A 옆", menu=said),
+                             {"intent": "food", "near": "A", "menu": want})
+
+    def test_district_is_an_area(self):
+        self.assertEqual(la.tidy({"intent": "food", "near": "유성구", "area": "유성구", "menu": "맛집"}, "유성구 맛집"),
+                         {"intent": "food", "menu": "", "area": "유성구"})
+
+    def test_one_restaurant_is_a_place(self):
+        self.assertEqual(la.tidy({"intent": "food", "near": "가마솥국밥", "menu": "가마솥국밥"}, "가마솥국밥 몇 시까지 해?"),
+                         {"intent": "place", "query": "가마솥국밥"})
+
     def test_route_answer(self):
         text = self.a.answer("시립미술관에서 시골길까지", intent="route", origin="시립미술관", destination="시골길")
         self.assertIn("대전 시립미술관에서 시골길까지 대중교통으로 약 17분", text)
@@ -72,7 +89,40 @@ class TestLocal(unittest.TestCase):
         self.a.fixed = at(18, 10)
         self.assertIn("시간이 없어요", self.a.answer("A에서 코스 짜줘", intent="plan", origin="A", must_visit=[]))
 
+    def add_food(self, cid, title, stop, hours=("11:00", "21:00"), closed="", menu=None):
+        self.a.conn.execute("INSERT INTO places (contentid, contenttypeid, title, addr1, lat, lon, fetched_at) "
+                            "VALUES (?,39,?,'대전광역시 중구',?,?,'')", (cid, title, *STOPS[stop]))
+        self.a.conn.execute("INSERT INTO place_hours VALUES (?,'','',?,?,?,?,'',?)",
+                            (cid, *hours, closed, "ok" if hours[0] else "unparsed", menu))
+
+    def test_food(self):
+        self.add_food("91", "시립미술관 국수", "A", menu="칼국수, 수육")
+        self.add_food("92", "쉬는집", "A", closed="tue")
+        self.add_food("93", "밤집", "A", hours=("17:00", "23:00"))
+        self.add_food("94", "먼집", "D")
+        ask = lambda q, **form: self.a.answer(q, intent="food", **form)
+        text = ask("시립미술관 근처 점심 맛집", near="시립미술관")
+        self.assertIn("대전 시립미술관에서 걸어갈 만한 곳 중에", text)  # the sight, not the noodle shop
+        self.assertIn("시립미술관 국수(걸어서 1분, 대표 메뉴 칼국수)가 있어요", text)
+        for other in ("쉬는집", "밤집", "먼집"):
+            self.assertNotIn(other, text)
+        self.assertIn("밤집", ask("시립미술관 근처 저녁 먹을 곳", near="시립미술관"))
+        self.assertIn("먼집", ask("중구 맛집", area="중구"))
+        self.assertIn("칼국수를 파는 음식점은", ask("A 근처 칼국수", near="A", menu="칼국수"))
+        self.assertIn("없어요", ask("A 근처 초밥", near="A", menu="초밥"))
+        self.assertIn("밤집은 12월 22일 화요일에 오후 5시부터", self.a.answer("밤집 영업시간", intent="place", query="밤집"))
+
+    def test_plan_names_restaurants_for_lunch_but_never_as_a_sight(self):
+        self.add_food("91", "국수집", "A")
+        text = self.a.answer("내일 A에서 출발해서 시립미술관 가는 코스", intent="plan", origin="A", must_visit=["시립미술관"],
+                             start_time="10:00")
+        self.assertNotIn("국수집을 둘러", text)
+        text = self.a.answer("11시 30분에 A에서 출발해서 시립미술관 맛집 코스", intent="plan", origin="A",
+                             must_visit=["시립미술관", "맛집"], start_time="11:30")
+        self.assertIn("가까운 음식점으로 국수집(걸어서 1분)을 추천해요", text)
+
     def test_particles(self):
+        self.assertEqual(la.josa("3번 버스, 지하철 1호선", "로"), "3번 버스, 지하철 1호선으로")
         self.assertEqual([la.josa(w, "로") for w in ("대전역", "서울", "정부청사")], ["대전역으로", "서울로", "정부청사로"])
 
 

@@ -32,7 +32,7 @@ from router import MAX_WALK_ONLY_MIN, resolve, taxi_estimate  # noqa: E402
 
 URL = "http://127.0.0.1:8080"
 KST = datetime.timezone(datetime.timedelta(hours=9))  # the server's clock may be UTC
-MAX_LISTED = 5
+MAX_LISTED, MAX_FOOD = 5, 3
 DAY_NAMES = "월화수목금토일"
 FIXED_HOLIDAYS = {(1, 1), (3, 1), (5, 5), (6, 6), (8, 15), (10, 3), (10, 9), (12, 25)}
 
@@ -40,12 +40,15 @@ PROMPT = """대전 여행 비서에게 온 질문을 JSON으로 바꾼다. 질�
 intent:
 - route: 한 곳에서 다른 한 곳까지 가는 방법, 걸리는 시간, 택시비
 - plan: 하루 코스나 일정 짜기, 여러 곳을 둘러보기
-- place: 장소 찾기, 운영시간, 쉬는 날
+- food: 맛집, 음식점, 식당, 카페, 먹을 곳 추천
+- place: 장소 찾기, 운영시간, 쉬는 날. 이름이 나온 가게의 영업시간도 place
 - other: 날씨, 인사 등 그 밖의 모든 것
 origin: 출발하는 곳
 destination: route에서 도착하는 곳
 must_visit: plan에서 들르고 싶은 장소들
 query: place에서 찾는 장소의 이름이나 종류 (예: 미술관)
+near: food에서 이 근처를 찾는 기준 장소
+menu: food에서 찾는 음식이나 가게 종류 (예: 칼국수, 국밥집, 카페, 맛집)
 area: 구나 동 이름 (예: 서구)
 start_time, end_time: 출발하는 시각과 끝나는 시각, 24시간제 HH:MM"""
 _TEXT = {"type": "string"}
@@ -61,10 +64,11 @@ def _form(intent, required=(), **fields):
 SCHEMA = {"anyOf": [  # one form per intent, so nothing needed is left out and nothing else gets in
     _form("route", ["destination"], origin=_TEXT, destination=_TEXT),
     _form("plan", ["must_visit"], origin=_TEXT, must_visit=_LIST, start_time=_CLOCK, end_time=_CLOCK),
+    _form("food", ["menu"], near=_TEXT, menu=_TEXT, area=_TEXT),
     _form("place", ["query"], query=_TEXT, area=_TEXT),
     _form("other")]}
 
-HELP = ("저는 대전 안에서 길 찾기, 하루 코스 짜기, 관광지와 박물관의 운영시간을 도와드려요. "
+HELP = ("저는 대전 안에서 길 찾기, 하루 코스 짜기, 관광지와 박물관의 운영시간, 근처 음식점을 도와드려요. "
         "예를 들어, 내일 10시에 대전역에서 출발하는 하루 코스 짜 줘, 라고 말해 보세요.")
 LEFT_OUT = {"closed that day": "그날 쉬어서", "may be closed that day": "그날 쉴 수 있어서",
             "does not fit the time, or no route": "시간 안에 다녀오기 어려워서"}
@@ -108,6 +112,8 @@ def squeeze(text):
     return re.sub(r"\s", "", text)
 
 
+ANY_FOOD = re.compile("맛집|맛있|음식|식당|먹을|^(?:아침|점심|저녁|밥|밥집|식사|곳|데)$")
+MEALS = {"아침": 8 * 60, "점심": 12 * 60, "저녁": 18 * 60}
 _TIME = re.compile(r"\d\s*시|[한두세네섯곱덟홉열]\s*시|정오|\d:\d\d")
 
 
@@ -116,7 +122,9 @@ def tidy(form, question):
     said = squeeze(question)
     is_said = lambda v: v and squeeze(v) in said and squeeze(v) not in ("대전", "대전시")
     out = {"intent": form["intent"]}
-    out |= {k: form[k].strip() for k in ("origin", "destination", "query", "area") if is_said(form.get(k))}
+    out |= {k: form[k].strip() for k in ("origin", "destination", "query", "near", "menu", "area") if is_said(form.get(k))}
+    place = lambda v: re.sub(r"(?<=\S)\s*(?:근처|주변|인근|옆|앞)$", "", v.strip())  # "대전역 근처" → "대전역"
+    out |= {k: place(out[k]) for k in out.keys() & {"origin", "destination", "near"}}
     if "origin" in out and not re.search(  # "부모님이랑" is no place to start from
             re.escape(squeeze(out["origin"])) + "(?:에서|부터|출발|시작|갔다|근처|앞)", said):
         del out["origin"]
@@ -124,10 +132,17 @@ def tidy(form, question):
         del out["area"]
     if out["intent"] == "route" and "destination" not in out:
         return {"intent": "other"}
+    if out.get("near") and out["near"] == out.get("menu"):  # "가마솥국밥 몇 시까지 해?" is about one place
+        return {"intent": "place", "query": out["near"]}
+    if re.search("[구동]$", out.get("near", "")):  # a district is an area, not a spot to walk from
+        out["area"] = out.pop("near")
+    if "menu" in out:  # "국밥집" → "국밥"; "맛집" is no dish
+        dish = "" if ANY_FOOD.search(out["menu"]) else re.sub(r"집$", "", out["menu"])
+        out |= {"menu": dish}
     if out["intent"] == "plan":
-        must = [m.strip() for m in form["must_visit"] if is_said(m)]
+        must = [place(m) for m in form["must_visit"] if is_said(place(m)) and not ANY_FOOD.search(m) and m != "카페"]
         if "origin" not in out:  # the start sometimes ends up among the places to visit
-            out |= {"origin": m for m in must if squeeze(m) + "에서" in said}
+            out |= {"origin": m for m in must if re.search(re.escape(squeeze(m)) + "(?:근처|주변)?에서", said)}
         out["must_visit"] = [m for m in must if m != out.get("origin")]
         times = {k: form[k] for k in ("start_time", "end_time") if form.get(k)}
         named = len(_TIME.findall(question))
@@ -197,7 +212,17 @@ def say_trip(router, total, legs):
     """One phrase for a trip inside a day plan."""
     lines = list(dict.fromkeys(line_name(router, l[1]) for l in legs if l[0] == "ride"))
     minutes = max(1, math.ceil(router.shown_minutes(total, legs)))
-    return (", ".join(lines) + josa("", "로") if lines else "걸어서") + f" 약 {minutes}분"
+    return (josa(", ".join(lines), "로") if lines else "걸어서") + f" 약 {minutes}분"
+
+
+def say_food(found):
+    """'A(걸어서 3분, 대표 메뉴 칼국수), B(…)'"""
+    out = []
+    for walk, p in found:
+        dish = re.split(r"[,/·\n(]", p["menu"] or "")[0].strip()
+        notes = ([f"걸어서 {max(1, round(walk))}분"] if walk is not None else []) + ([f"대표 메뉴 {dish}"] if dish else [])
+        out.append(p["title"] + (f"({', '.join(notes)})" if notes else ""))
+    return ", ".join(out)
 
 
 # --- The assistant ------------------------------------------------------------------------
@@ -274,6 +299,32 @@ class LocalAssistant:
             parts = [trip + parts[1], text.replace(trip, "", 1)]
         return assumed + " ".join(parts)
 
+    def _food(self, form, day, question):
+        food = load_places(self.conn, WEEKDAYS[day.weekday()], food=True)
+        dish, area = form.get("menu", ""), form.get("area", "")
+        begin = next((t for word, t in MEALS.items() if word in question), None)
+        if dish:
+            words = ("카페", "커피") if dish == "카페" else (squeeze(dish),)
+            food = [p for p in food if any(w in squeeze(p["title"] + (p["menu"] or "")) for w in words)]
+        if area and "near" not in form:
+            address = dict(self.conn.execute("SELECT contentid, addr1 FROM places"))
+            here = [p for p in food if area in (address[p["id"]] or "") and not p["closed"]
+                    and (begin is None or not p["hours"] or p["hours"][0] <= begin and begin + 60 <= p["hours"][1])]
+            found = [(None, p) for p in sorted(here, key=lambda p: (not p["hours"], p["id"]))]
+            where = f"{area}에서"
+        else:
+            lat, lon, name = resolve(self.conn, form.get("near", "대전역"))
+            found = itinerary.food_near(food, (lat, lon), begin, begin and begin + 60)
+            where = f"{name}에서 걸어갈 만한 곳 중에"
+        assumed = "" if "near" in form or area else "위치를 말씀하지 않으셔서 대전역으로 잡았어요. "
+        what = "카페" if dish == "카페" else f"{josa(dish, '을를')} 파는 음식점" if dish else "음식점"
+        if not found:
+            return f"{assumed}{where} {say_date(day)}에 갈 만한 {josa(what, '은는')} 제 자료에 없어요."
+        found = found[:MAX_FOOD]
+        order = "영업시간이 확인된 곳, 가까운 곳 순서로 골랐고, " if found[0][0] is not None else ""
+        return (f"{assumed}{where} {josa(what, '은는')} {josa(say_food(found), '이가')} 있어요. "
+                f"{order}맛 평가는 제 자료에 없어요. 영업시간은 가기 전에 확인해 주세요.")
+
     def _place(self, form, day, question):
         weekday = WEEKDAYS[day.weekday()]
         query, area = form.get("query", ""), form.get("area", "")
@@ -283,10 +334,13 @@ class LocalAssistant:
         found = [p for p in load_places(self.conn, weekday)
                  if (squeeze(query) in squeeze(p["title"]) if query else p["featured"] or area)
                  and area in (address[p["id"]] or "")]
+        if not found and query:  # a restaurant asked for by name
+            found = [p for p in load_places(self.conn, weekday, food=True) if squeeze(query) in squeeze(p["title"])
+                     and area in (address[p["id"]] or "")]
         if not found:
             what = " ".join(filter(None, (area, query)))
             return (f"제가 가진 대전 자료에 {josa(what, '은는')} 없어요. "
-                    "저는 관광지와 박물관, 미술관 같은 문화시설만 알고 있어요.")
+                    "저는 한국관광공사에 등록된 관광지, 문화시설, 음식점만 알고 있어요.")
         # The place itself before others that only contain its name; then well-known, then short names.
         found.sort(key=lambda p: (squeeze(p["title"]) != squeeze(query), not p["featured"], len(p["title"])))
         if len(found) == 1 or squeeze(found[0]["title"]) == squeeze(query):
@@ -317,7 +371,9 @@ class LocalAssistant:
         end = to_min(form.get("end_time", "18:00"))
         if start >= end and "start_time" not in form:
             return f"오늘은 {clock(end)}까지 둘러볼 시간이 없어요. 내일 코스로 물어보시거나 끝나는 시각을 말씀해 주세요."
-        must = [itinerary.find_place(places, m) for m in form["must_visit"]]
+        food = load_places(self.conn, weekday, food=True)
+        is_sight = lambda m: any(squeeze(m) in squeeze(p["title"]) for p in places)
+        must = [itinerary.find_place(places if is_sight(m) else food, m) for m in form["must_visit"]]
         items, left_out = itinerary.build(router, [p for p in places if p["title"] != name],
                                           (lat, lon), start, end, must)
         bad = itinerary.problems(router, items, start, end)
@@ -328,7 +384,9 @@ class LocalAssistant:
         out = [f"{say_date(day)}, {name}에서 {clock(start)}에 출발하는 코스예요."]
         for it in items:
             if it["kind"] == "lunch":
-                out.append(f"{clock(it['begin'])}부터 {clock(it['leave'])}까지 근처에서 점심을 드세요.")
+                near = itinerary.food_near(food, it["at"], it["begin"], it["leave"])[:2]
+                out.append(f"{clock(it['begin'])}부터 {clock(it['leave'])}까지 근처에서 점심을 드세요."
+                           + (f" 가까운 음식점으로 {josa(say_food(near), '을를')} 추천해요." if near else ""))
             elif it["kind"] == "visit":
                 out.append(f"{say_trip(router, it['total'], it['legs'])} 이동해서 {clock(it['begin'])}부터 "
                            f"{clock(it['leave'])}까지 {josa(it['place']['title'], '을를')} 둘러보세요.")

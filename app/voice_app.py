@@ -23,7 +23,7 @@ from tts import PAUSE_S, Speaker  # noqa: E402
 
 EXAMPLES = ["대전시립미술관에서 대동벽화마을까지 어떻게 가?",
             "내일 10시에 대전역에서 출발해서 이응노미술관이랑 한밭수목원 들르는 하루 코스 짜줘",
-            "국립중앙과학관 이번 주 금요일에 열어?"]
+            "한밭수목원 근처 맛집 추천해줘", "국립중앙과학관 이번 주 금요일에 열어?"]
 
 
 def build(listener, assistant, speaker):

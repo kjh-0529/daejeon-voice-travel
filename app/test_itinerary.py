@@ -104,14 +104,14 @@ class TestItinerary(unittest.TestCase):
         for cid, ctype in (("1", 12), ("2", 14), ("3", 12)):
             conn.execute("INSERT INTO places (contentid, contenttypeid, title, lat, lon, fetched_at) "
                          "VALUES (?,?,?,36.35,127.38,'')", (cid, ctype, "곳" + cid))
-        conn.execute("INSERT INTO place_hours VALUES ('1','','','18:00','02:00','mon','ok','')")
-        conn.execute("INSERT INTO place_hours VALUES ('2','하절기<br>동절기','','09:00','18:00',NULL,'partial','')")
+        conn.execute("INSERT INTO place_hours VALUES ('1','','','18:00','02:00','mon','ok','',NULL)")
+        conn.execute("INSERT INTO place_hours VALUES ('2','하절기<br>동절기','','09:00','18:00',NULL,'partial','',NULL)")
         a, b, c = it.load_places(conn, "mon")
         self.assertEqual((a["hours"], a["closed"], a["stay"]), ((1080, 1560), True, 60))
         self.assertEqual((b["hours"], b["closed"], b["stay"], b["raw"]), (None, False, 90, "하절기 동절기"))
         self.assertIsNone(c["hours"])
         conn.execute("INSERT INTO place_hours VALUES ('3','3월~10월 10:00~19:00<br>11월~2월 10:00~18:00',"
-                     "'추석, 매주 월요일','10:00','19:00','mon','partial','')")
+                     "'추석, 매주 월요일','10:00','19:00','mon','partial','',NULL)")
         c = it.load_places(conn, "mon")[2]
         self.assertEqual((c["hours"], c["closed"], c["check"]), ((600, 1080), True, True))
         self.assertFalse(it.load_places(conn, "tue")[0]["closed"])

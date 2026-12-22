@@ -276,11 +276,14 @@ def resolve(conn, text):
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='subway_stations'").fetchone():
             row = conn.execute("SELECT lat, lon, name || '역' FROM subway_stations "
                                "WHERE name || '역' = ? AND lat IS NOT NULL", (text,)).fetchone()
-        row = row or conn.execute("SELECT lat, lon, title FROM places "
-                                  "WHERE REPLACE(title, ' ', '') LIKE ? AND lat IS NOT NULL "
-                                  "ORDER BY LENGTH(title) LIMIT 1", (f"%{text.replace(' ', '')}%",)).fetchone()
+        # Restaurants (type 39) come last: their names often contain a district or a sight.
+        by_title = ("SELECT lat, lon, title FROM places WHERE REPLACE(title, ' ', '') LIKE ? "
+                    "AND lat IS NOT NULL AND (contenttypeid = 39) = ? ORDER BY LENGTH(title) LIMIT 1")
+        like = f"%{text.replace(' ', '')}%"
+        row = row or conn.execute(by_title, (like, False)).fetchone()
         row = row or conn.execute("SELECT lat, lon, name FROM bus_route_stops WHERE name = ? LIMIT 1",
                                   (text,)).fetchone()
+        row = row or conn.execute(by_title, (like, True)).fetchone()
         if not row:
             raise ValueError(f"No place, station or bus stop matches '{text}'")
         return row

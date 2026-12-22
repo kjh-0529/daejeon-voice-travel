@@ -25,9 +25,11 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sync"))
 from hours import clean, safe_hours, weekdays_only  # noqa: E402
 from router import (MAX_WALK_ONLY_MIN, SPEED_RANGE_KMH, Router, describe_taxi,  # noqa: E402
-                    metres, resolve, taxi_estimate)
+                    metres, resolve, taxi_estimate, walk_min)
 
 STAY_MIN = {12: 60, 14: 90}      # attraction, cultural site: assumptions, not in the data
+FOOD = 39                        # TourAPI's type for restaurants
+MAX_FOOD_WALK_MIN = 10           # one way; the lunch hour has to hold both ways
 MAX_PLACES = 4
 LUNCH_FROM, LUNCH_MIN = 11 * 60 + 30, 60
 NO_LUNCH_AFTER = 13 * 60 + 30    # trips starting later than this skip lunch
@@ -57,14 +59,16 @@ def load_featured(path=FEATURED):
     return [line for line in lines if line and not line.startswith("#")]
 
 
-def load_places(conn, weekday):
-    """All places with coordinates; 'hours' is (open, close) in minutes, or None if
-    unreadable; 'check' is True unless they were read with certainty."""
+def load_places(conn, weekday, food=False):
+    """All sights, or all restaurants, with coordinates; 'hours' is (open, close) in minutes, or
+    None if unreadable; 'check' is True unless they were read with certainty."""
     out, featured = [], load_featured()
-    for cid, ctype, title, lat, lon, o, c, closed, status, use, rest in conn.execute(
+    has_menu = conn.execute("SELECT 1 FROM pragma_table_info('place_hours') WHERE name = 'menu'").fetchone()
+    for cid, ctype, title, lat, lon, o, c, closed, status, use, rest, menu in conn.execute(
             "SELECT p.contentid, p.contenttypeid, p.title, p.lat, p.lon, h.open_time, h.close_time, "
-            "h.closed_weekdays, h.parse_status, h.usetime_raw, h.restdate_raw FROM places p "
-            "LEFT JOIN place_hours h USING (contentid) WHERE p.lat IS NOT NULL ORDER BY p.contentid"):
+            "h.closed_weekdays, h.parse_status, h.usetime_raw, h.restdate_raw, "
+            + ("h.menu" if has_menu else "NULL") + " FROM places p LEFT JOIN place_hours h USING (contentid) "
+            "WHERE p.lat IS NOT NULL AND (p.contenttypeid = ?) = ? ORDER BY p.contentid", (FOOD, food)):
         hours, days, safe = None, [], None
         if status == "ok":
             days = closed.split(",") + (["sat", "sun"] if weekdays_only(use) else [])
@@ -78,7 +82,7 @@ def load_places(conn, weekday):
         out.append({"id": cid, "title": title, "at": (lat, lon), "hours": hours,
                     "closed": weekday in days, "days": days, "check": status != "ok",
                     "featured": any(f in title.replace(" ", "") for f in featured),
-                    "stay": STAY_MIN.get(ctype, 60),
+                    "stay": STAY_MIN.get(ctype, 60), "menu": menu,
                     "raw": " / ".join(clean(t).replace("\n", " ") for t in (use, rest) if t)})
     return out
 
@@ -90,6 +94,18 @@ def day_router(conn, day, routers):
     if kind not in routers:
         routers[kind] = Router(conn, kind)
     return weekday, routers[kind]
+
+
+def food_near(food, at, begin=None, leave=None):
+    """[(minutes on foot, restaurant)] within reach and not known to be closed: those with known
+    hours first, then the nearest. TourAPI says nothing about how good they are."""
+    found = []
+    for p in food:
+        walk = walk_min(metres(*at, *p["at"]))
+        fits = begin is None or not p["hours"] or p["hours"][0] <= begin and leave <= p["hours"][1]
+        if walk <= MAX_FOOD_WALK_MIN and fits and not p["closed"]:
+            found.append((walk, p))
+    return sorted(found, key=lambda f: (not f[1]["hours"], f[0], f[1]["id"]))
 
 
 def find_place(places, text):
@@ -162,7 +178,7 @@ def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
     lunch_done = start > NO_LUNCH_AFTER
     while visits < max_places:
         if not lunch_done and now >= LUNCH_FROM and now + LUNCH_MIN <= end:
-            items.append({"kind": "lunch", "begin": now, "leave": now + LUNCH_MIN})
+            items.append({"kind": "lunch", "at": here, "begin": now, "leave": now + LUNCH_MIN})
             now, lunch_done = now + LUNCH_MIN, True
         pick = best_visit(router, here, now, end, start_at, must, MAX_WAIT_MIN)
         if not pick and visits + len(must) < max_places:  # keep room for the places asked for
@@ -173,7 +189,7 @@ def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
         begin, p, trip, back = pick
         eat = max(now, LUNCH_FROM)
         if not lunch_done and eat + LUNCH_MIN + trip[0] <= begin:  # eat instead of waiting at the door
-            items.append({"kind": "lunch", "begin": eat, "leave": eat + LUNCH_MIN})
+            items.append({"kind": "lunch", "at": here, "begin": eat, "leave": eat + LUNCH_MIN})
             now, lunch_done = eat + LUNCH_MIN, True
         items.append({"kind": "visit", "place": p, "from": here, "depart": now,
                       "arrive": now + trip[0], "begin": begin, "leave": begin + p["stay"],

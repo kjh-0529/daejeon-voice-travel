@@ -63,9 +63,10 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Task | Owner | Done when | Status |
 |---|---|---|---|
 | Choose the LLM: hosted API (no time left to measure local models; decision 14) | Both | Provider and key ready | ✅ Free local Qwen3.5-4B (decision 15) |
-| LLM agent with tools (place search, router, itinerary); no invented stops or times | C | Text question → itinerary answer; every number matches the router | 🔄 `app/local_agent.py`: 30/30 questions understood on my PC too, about 3 s each; answers on real data pending |
+| LLM agent with tools (place search, router, itinerary); no invented stops or times | C | Text question → itinerary answer; every number matches the router | 🔄 `app/local_agent.py`: 30/30 questions understood on my PC too, about 3 s each; three answers on real data correct |
 | STT Whisper small + TTS MeloTTS (decision 16) | C | Spoken question → spoken answer | 🔄 `app/stt.py`, `app/tts.py` work here; run on my PC pending |
 | Gradio push-to-talk page | C | Works in a browser | 🔄 `app/voice_app.py` passes a browser test here; run on my PC pending |
+| Restaurants: collection, lunch in the plan, "food near X" (decision 17) | C + Me | Real restaurants in the answers | 🔄 Written, 40/40 questions understood here; collecting on my PC pending |
 | Start the AWS instance (g4dn if the GPU quota is approved, else c7i) after the budget alert | Me | App reachable | ⬜ |
 
 ### Day 7 — Thu 12/24: demo
