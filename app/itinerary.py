@@ -1,6 +1,8 @@
 """Build a one-day Daejeon itinerary from places, opening hours and the router.
 
 Greedy: from where you are, go to the place where the visit can begin soonest, repeat.
+Squares, parks and streets that never close count as further away than they are, or a
+trip from the station would only see what lies around it. The day ends back at the start.
 A place is added on its own only if its opening hours were read with certainty
 (parse_status 'ok') and the whole visit fits inside them. Places asked for with --must
 are tried first and may have uncertain hours; those are marked for the user to check.
@@ -26,6 +28,7 @@ MAX_PLACES = 4
 LUNCH_FROM, LUNCH_MIN = 11 * 60 + 30, 60
 NO_LUNCH_AFTER = 13 * 60 + 30    # trips starting later than this skip lunch
 MAX_WAIT_MIN = 30                # longest wait for a door to open while there are other options
+ALL_DAY_PENALTY_MIN = 40         # for places open 24 h; a guess, until there is popularity data
 ROUTED = 10                      # nearest candidates sent to the router per step (~65 ms each)
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
@@ -75,15 +78,24 @@ def travel(router, a, b):
     return math.ceil(router.shown_minutes(total, legs)), legs, total
 
 
-def best_visit(router, here, now, end, places, max_wait):
-    """The visit that can begin soonest, as (begin, place, trip), or None."""
+def penalty(p):
+    return ALL_DAY_PENALTY_MIN if p["hours"] and p["hours"][1] - p["hours"][0] >= 1440 else 0
+
+
+def least_min(a, b):
+    """No trip is faster than this: a straight line at the fastest bus speed allowed."""
+    return metres(*a, *b) / 1000 / SPEED_RANGE_KMH[1] * 60
+
+
+def best_visit(router, here, now, end, home, places, max_wait):
+    """The best next visit as (begin, place, trip, trip home), or None. Best is the earliest
+    beginning (plus penalty) from which you are still home by the end."""
     near = []
     for p in places:
         opens, closes = p["hours"] or (0, 1440)
-        d = metres(*here, *p["at"])
-        soonest = max(now + d / 1000 / SPEED_RANGE_KMH[1] * 60, opens)  # nothing beats 40 km/h
-        if soonest + p["stay"] <= min(closes, end):
-            near.append((d, p["id"], p))
+        soonest = max(now + least_min(here, p["at"]), opens)
+        if soonest + p["stay"] <= min(closes, end - least_min(p["at"], home)):
+            near.append((soonest + penalty(p), p["id"], p))
     near.sort()
     for i in range(0, len(near), ROUTED):  # further places only if none of the nearer ones fits
         found = []
@@ -95,15 +107,17 @@ def best_visit(router, here, now, end, places, max_wait):
             arrive = now + trip[0]
             begin = max(arrive, opens)
             if begin - arrive <= max_wait and begin + p["stay"] <= min(closes, end):
-                found.append((begin, trip[0], pid, p, trip))
-        if found:
-            begin, _, _, p, trip = min(found, key=lambda f: f[:3])
-            return begin, p, trip
+                found.append((begin + penalty(p), trip[0], pid, begin, p, trip))
+        for _, _, _, begin, p, trip in sorted(found, key=lambda f: f[:3]):
+            back = travel(router, p["at"], home)
+            if back and begin + p["stay"] + back[0] <= end:
+                return begin, p, trip, back
     return None
 
 
 def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
-    """Return (items, left_out). Items are lunch or visit dicts in time order."""
+    """Return (items, left_out). Items are visit, lunch and return dicts
+    in time order; the return is back at start_at by the end time."""
     if start >= end:
         raise ValueError("the end time must be after the start time")
     must = list({p["id"]: p for p in must}.values())
@@ -112,19 +126,19 @@ def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
     left_out = [(p, "closed that day") for p in must if p["closed"]]
     must = [p for p in must if not p["closed"]]
     others = [p for p in places if p["hours"] and not p["closed"] and p["id"] not in must_ids]
-    items, here, now, visits = [], start_at, start, 0
+    items, here, now, visits, back = [], start_at, start, 0, None
     lunch_done = start > NO_LUNCH_AFTER
     while visits < max_places:
         if not lunch_done and now >= LUNCH_FROM and now + LUNCH_MIN <= end:
             items.append({"kind": "lunch", "begin": now, "leave": now + LUNCH_MIN})
             now, lunch_done = now + LUNCH_MIN, True
-        pick = best_visit(router, here, now, end, must, MAX_WAIT_MIN)
+        pick = best_visit(router, here, now, end, start_at, must, MAX_WAIT_MIN)
         if not pick and visits + len(must) < max_places:  # keep room for the places asked for
-            pick = best_visit(router, here, now, end, others, MAX_WAIT_MIN)
-        pick = pick or best_visit(router, here, now, end, must, 1440)
+            pick = best_visit(router, here, now, end, start_at, others, MAX_WAIT_MIN)
+        pick = pick or best_visit(router, here, now, end, start_at, must, 1440)
         if not pick:
             break
-        begin, p, trip = pick
+        begin, p, trip, back = pick
         eat = max(now, LUNCH_FROM)
         if not lunch_done and eat + LUNCH_MIN + trip[0] <= begin:  # eat instead of waiting at the door
             items.append({"kind": "lunch", "begin": eat, "leave": eat + LUNCH_MIN})
@@ -137,6 +151,11 @@ def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
         others = [m for m in others if m["id"] != p["id"]]
     if items and items[-1]["kind"] == "lunch":
         items.pop()  # nothing follows, so the day simply ends before lunch
+    if back:
+        leave = items[-1]["leave"]
+        items.append({"kind": "return", "from": here, "to": start_at, "depart": leave, "begin": leave,
+                      "arrive": leave + back[0], "leave": leave + back[0],
+                      "legs": back[1], "total": back[2]})
     left_out += [(p, "does not fit the time, or no route") for p in must]
     return items, left_out
 
@@ -154,6 +173,10 @@ def problems(router, items, start, end):
                 bad.append(f"{name}: visit is cut short")
             if p["closed"] or (p["hours"] and not p["hours"][0] <= it["begin"] < it["leave"] <= p["hours"][1]):
                 bad.append(f"{name}: outside its opening hours")
+        elif it["kind"] == "return":
+            trip = travel(router, it["from"], it["to"])
+            if it["depart"] != now or not trip or it["arrive"] != now + trip[0]:
+                bad.append("return: travel time differs from the router")
         elif it["begin"] < now:
             bad.append("lunch overlaps another item")
         now = it["leave"]
@@ -168,9 +191,13 @@ def describe(router, items, left_out):
         if it["kind"] == "lunch":
             lines.append(f"{hhmm(it['begin'])}–{hhmm(it['leave'])}  Lunch near where you are")
             continue
-        p = it["place"]
+        to = it["place"]["at"] if it["kind"] == "visit" else it["to"]
         lines.append(f"{hhmm(it['depart'])}  " + router.describe(it["total"], it["legs"]).replace("\n", "\n     "))
-        lines.append("       " + describe_taxi(taxi_estimate(it["from"], p["at"])))
+        lines.append("       " + describe_taxi(taxi_estimate(it["from"], to)))
+        if it["kind"] == "return":
+            lines.append(f"{hhmm(it['arrive'])}  Back at the start")
+            continue
+        p = it["place"]
         wait = it["begin"] - it["arrive"]
         lines.append(f"{hhmm(it['begin'])}–{hhmm(it['leave'])}  {p['title']}"
                      + (f" (arrive {hhmm(it['arrive'])}, opens {hhmm(it['begin'])})" if wait else ""))
@@ -191,7 +218,7 @@ def main():
     ap.add_argument("--from", dest="src", required=True, help="place, station, bus stop or lat,lon")
     ap.add_argument("--date", type=datetime.date.fromisoformat, default=datetime.date.today())
     ap.add_argument("--start", type=to_min, default="10:00")
-    ap.add_argument("--end", type=to_min, default="18:00", help="when the last visit must be over")
+    ap.add_argument("--end", type=to_min, default="18:00", help="when you must be back at the start")
     ap.add_argument("--must", action="append", default=[], help="a place to include (repeatable)")
     args = ap.parse_args()
     conn = sqlite3.connect(args.db)

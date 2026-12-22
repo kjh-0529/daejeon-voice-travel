@@ -20,12 +20,20 @@ def place(pid, stop, hours=(540, 1080), closed=False, stay=60):
 
 
 def names(items):
-    return [i["place"]["id"] if i["kind"] == "visit" else "lunch" for i in items]
+    return [i["place"]["id"] if i["kind"] == "visit" else "lunch" for i in items
+            if i["kind"] != "return"]
 
 
 class TestItinerary(unittest.TestCase):
     def setUp(self):
-        self.r = router.Router(network())
+        conn = network()  # its buses run one way; add the way back
+        conn.execute("INSERT INTO bus_routes VALUES ('r3','1',NULL,10,10,10,'0600','2300',12,4.0,3)")
+        conn.execute("INSERT INTO bus_routes VALUES ('r4','2',NULL,20,20,20,'0600','2300',6,2.0,2)")
+        for cd, seq, sid, dist in (("r3", 1, "C", 0), ("r3", 2, "B", 2000), ("r3", 3, "A", 4000),
+                                   ("r4", 1, "D", 0), ("r4", 2, "B", 2000)):
+            conn.execute("INSERT INTO bus_route_stops VALUES (?,?,?,?,?,?,?,?)",
+                         (cd, seq, sid, None, sid, *STOPS[sid], dist))
+        self.r = router.Router(conn)
 
     def plan(self, places, start=START, end=END, **kw):
         items, left = it.build(self.r, places, STOPS["A"], start, end, **kw)
@@ -58,7 +66,18 @@ class TestItinerary(unittest.TestCase):
     def test_waits_for_a_late_must_after_filling_in(self):
         items, _ = self.plan([place("near", "A")], must=[place("late", "B", hours=(840, 1080))])
         self.assertEqual(names(items), ["near", "lunch", "late"])
-        self.assertEqual(items[-1]["begin"], 840)
+        self.assertEqual(items[-2]["begin"], 840)
+
+    def test_back_at_the_start_by_the_end(self):
+        # B: 10:11-11:11, then 11 min back = 11:22
+        items, _ = self.plan([place("mid", "B")], end=682)
+        self.assertEqual((items[-1]["kind"], items[-1]["arrive"]), ("return", 682))
+        self.assertIn("11:22  Back at the start", it.describe(self.r, items, []))
+        self.assertEqual(self.plan([place("mid", "B")], end=681)[0], [])
+
+    def test_all_day_places_give_way_to_a_place_with_a_door(self):
+        ps = [place("square", "A", hours=(0, 1440)), place("museum", "B")]
+        self.assertEqual(names(self.plan(ps)[0])[0], "museum")
 
     def test_random_plans_hold(self):
         rnd = random.Random(1)
