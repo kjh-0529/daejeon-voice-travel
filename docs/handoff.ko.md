@@ -17,7 +17,7 @@
    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    python -m venv .venv --prompt daejeon
    .venv\Scripts\activate
-   pip install -r sync\requirements.txt -r app\requirements.txt
+   python -m pip install -r sync\requirements.txt -r app\requirements.txt
    ```
 4. 저장소 최상위에 **`.env`** 파일을 만들고 인증키를 넣습니다. 키는 data.go.kr 마이페이지의 **Decoding 키**입니다.
    ```
