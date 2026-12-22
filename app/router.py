@@ -276,12 +276,13 @@ def resolve(conn, text):
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='subway_stations'").fetchone():
             row = conn.execute("SELECT lat, lon, name || '역' FROM subway_stations "
                                "WHERE name || '역' = ? AND lat IS NOT NULL", (text,)).fetchone()
-        row = row or conn.execute("SELECT lat, lon, title FROM places WHERE title LIKE ? "
-                                  "ORDER BY LENGTH(title) LIMIT 1", (f"%{text}%",)).fetchone()
+        row = row or conn.execute("SELECT lat, lon, title FROM places "
+                                  "WHERE REPLACE(title, ' ', '') LIKE ? AND lat IS NOT NULL "
+                                  "ORDER BY LENGTH(title) LIMIT 1", (f"%{text.replace(' ', '')}%",)).fetchone()
         row = row or conn.execute("SELECT lat, lon, name FROM bus_route_stops WHERE name = ? LIMIT 1",
                                   (text,)).fetchone()
         if not row:
-            raise SystemExit(f"No place matches '{text}'")
+            raise ValueError(f"No place, station or bus stop matches '{text}'")
         return row
 
 
@@ -306,7 +307,10 @@ def main():
         print(f"Stops: {len(r.stops)}; graph nodes: {len(r.edges)}; "
               f"edges: {sum(len(e) for e in r.edges.values())}")
         return
-    a, b = resolve(conn, args.src), resolve(conn, args.dst)
+    try:
+        a, b = resolve(conn, args.src), resolve(conn, args.dst)
+    except ValueError as e:
+        sys.exit(str(e))
     total, legs = r.route(a[:2], b[:2])
     print(f"{a[2]} → {b[2]}")
     print(r.describe(total, legs))

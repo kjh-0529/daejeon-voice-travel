@@ -84,7 +84,8 @@ def load_places(conn, weekday):
 
 
 def find_place(places, text):
-    hits = [p for p in places if text in p["title"]]
+    text = text.replace(" ", "")
+    hits = [p for p in places if text and text in p["title"].replace(" ", "")]
     if not hits:
         raise ValueError(f"No place matches '{text}'")
     return min(hits, key=lambda p: len(p["title"]))
@@ -263,9 +264,9 @@ def main():
         lost = [f for f in load_featured() if not any(f in t for t in titles)]
         print(f"In featured.txt but without usable hours or not in the data: {', '.join(lost) or 'none'}")
         return
-    lat, lon, name = resolve(conn, args.src)
     router = Router(conn, weekday if weekday in ("sat", "sun") else "weekday")
     try:
+        lat, lon, name = resolve(conn, args.src)
         must = [find_place(places, t) for t in args.must]
         # Don't suggest the place you are already at, unless asked for.
         items, left_out = build(router, [p for p in places if p["title"] != name],

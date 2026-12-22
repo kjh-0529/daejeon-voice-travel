@@ -17,12 +17,14 @@
    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    python -m venv .venv --prompt daejeon
    .venv\Scripts\activate
-   pip install -r sync\requirements.txt
+   pip install -r sync\requirements.txt -r app\requirements.txt
    ```
 4. 저장소 최상위에 **`.env`** 파일을 만들고 인증키를 넣습니다. 키는 data.go.kr 마이페이지의 **Decoding 키**입니다.
    ```
    DATA_GO_KR_KEY=여기에_키
+   ANTHROPIC_API_KEY=여기에_키
    ```
+   `ANTHROPIC_API_KEY`는 Claude Console(https://platform.claude.com)에서 만든 키입니다. **Windows 환경 변수로는 등록하지 마세요.** Claude Code가 구독 대신 그 키로 요금을 낼 수 있습니다.
    `.env`는 git에 올라가지 않습니다(`.gitignore`). 채팅이나 메신저로 옮기지 말고 data.go.kr에서 다시 복사하세요.
 
 ## 2. 데이터 다시 받기
