@@ -29,7 +29,7 @@ from dotenv import load_dotenv
 sys.path.insert(0, os.path.dirname(__file__))
 import itinerary  # noqa: E402
 from itinerary import WEEKDAYS, hhmm, load_places, to_min  # noqa: E402
-from router import Router, describe_taxi, resolve, taxi_estimate  # noqa: E402
+from router import describe_taxi, resolve, taxi_estimate  # noqa: E402
 
 MODEL = "claude-opus-5-6"
 EFFORT = "low"          # a spoken answer should come quickly; compare levels in the evaluation
@@ -91,11 +91,7 @@ class Assistant:
 
     def _day(self, date):
         """(weekday, router for that kind of day) for an ISO date."""
-        weekday = WEEKDAYS[datetime.date.fromisoformat(date).weekday()]
-        kind = weekday if weekday in ("sat", "sun") else "weekday"
-        if kind not in self.routers:
-            self.routers[kind] = Router(self.conn, kind)
-        return weekday, self.routers[kind]
+        return itinerary.day_router(self.conn, datetime.date.fromisoformat(date), self.routers)
 
     def search_places(self, query: str, date: str) -> str:
         """Find attractions and museums in Daejeon by name or district, with their opening hours.

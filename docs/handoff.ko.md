@@ -24,8 +24,17 @@
    DATA_GO_KR_KEY=여기에_키
    ANTHROPIC_API_KEY=여기에_키
    ```
-   `ANTHROPIC_API_KEY`는 Claude Console(https://platform.claude.com)에서 만든 키입니다. **Windows 환경 변수로는 등록하지 마세요.** Claude Code가 구독 대신 그 키로 요금을 낼 수 있습니다.
+   `ANTHROPIC_API_KEY`는 Claude 방식(`app/agent.py`)을 쓸 때만 필요합니다. Claude Console(https://platform.claude.com)에서 만든 키입니다. **Windows 환경 변수로는 등록하지 마세요.** Claude Code가 구독 대신 그 키로 요금을 낼 수 있습니다.
    `.env`는 git에 올라가지 않습니다(`.gitignore`). 채팅이나 메신저로 옮기지 말고 data.go.kr에서 다시 복사하세요.
+
+5. 무료 로컬 모델(Qwen3.5-4B, 약 3 GB)을 준비합니다. 메모리를 약 6.6 GB 씁니다.
+   ```powershell
+   winget install llama.cpp
+   ```
+   새 PowerShell 창에서 모델 서버를 켜고 **그대로 둡니다**. 처음 한 번은 모델을 내려받습니다.
+   ```powershell
+   llama-server -hf ggml-org/Qwen3.5-4B-GGUF:Q4_K_M --no-mmproj -c 4096 -np 1 --port 8080
+   ```
 
 ## 2. 데이터 다시 받기
 
@@ -48,6 +57,8 @@
 cd sync; python -m unittest; cd ..
 cd app; $env:PYTHONPATH="..\sync"; python -m unittest; cd ..
 python app\router.py --from "대전시립미술관" --to "대동벽화마을"
+python app\eval_understand.py
+python app\local_agent.py "대전시립미술관에서 대동벽화마을까지 어떻게 가?"
 ```
 
 ## 4. AWS (필요할 때만)

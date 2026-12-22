@@ -83,6 +83,15 @@ def load_places(conn, weekday):
     return out
 
 
+def day_router(conn, day, routers):
+    """(weekday, router for that kind of day); routers is a dict that keeps the ones built."""
+    weekday = WEEKDAYS[day.weekday()]
+    kind = weekday if weekday in ("sat", "sun") else "weekday"
+    if kind not in routers:
+        routers[kind] = Router(conn, kind)
+    return weekday, routers[kind]
+
+
 def find_place(places, text):
     text = text.replace(" ", "")
     hits = [p for p in places if text and text in p["title"].replace(" ", "")]
@@ -264,7 +273,7 @@ def main():
         lost = [f for f in load_featured() if not any(f in t for t in titles)]
         print(f"In featured.txt but without usable hours or not in the data: {', '.join(lost) or 'none'}")
         return
-    router = Router(conn, weekday if weekday in ("sat", "sun") else "weekday")
+    _, router = day_router(conn, args.date, {})
     try:
         lat, lon, name = resolve(conn, args.src)
         must = [find_place(places, t) for t in args.must]
