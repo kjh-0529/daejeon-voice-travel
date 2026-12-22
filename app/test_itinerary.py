@@ -16,7 +16,7 @@ START, END = 600, 1080  # 10:00-18:00
 
 def place(pid, stop, hours=(540, 1080), closed=False, stay=60):
     return {"id": pid, "title": pid, "at": STOPS[stop], "hours": hours, "closed": closed,
-            "stay": stay, "raw": "매주 다름"}
+            "stay": stay, "check": hours is None, "raw": "매주 다름"}
 
 
 def names(items):
@@ -105,6 +105,10 @@ class TestItinerary(unittest.TestCase):
         self.assertEqual((a["hours"], a["closed"], a["stay"]), ((1080, 1560), True, 60))
         self.assertEqual((b["hours"], b["closed"], b["stay"], b["raw"]), (None, False, 90, "하절기 동절기"))
         self.assertIsNone(c["hours"])
+        conn.execute("INSERT INTO place_hours VALUES ('3','3월~10월 10:00~19:00<br>11월~2월 10:00~18:00',"
+                     "'추석, 매주 월요일','10:00','19:00','mon','partial','')")
+        c = it.load_places(conn, "mon")[2]
+        self.assertEqual((c["hours"], c["closed"], c["check"]), ((600, 1080), True, True))
         self.assertFalse(it.load_places(conn, "tue")[0]["closed"])
         self.assertEqual(router.resolve(conn, "곳2")[2], "곳2")
         self.assertEqual(router.resolve(conn, "A")[2], "A")  # falls back to a bus stop name

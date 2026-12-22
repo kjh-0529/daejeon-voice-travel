@@ -3,13 +3,15 @@
 Greedy: from where you are, go to the place where the visit can begin soonest, repeat.
 Squares, parks and streets that never close count as further away than they are, or a
 trip from the station would only see what lies around it. The day ends back at the start.
-A place is added on its own only if its opening hours were read with certainty
-(parse_status 'ok') and the whole visit fits inside them. Places asked for with --must
-are tried first and may have uncertain hours; those are marked for the user to check.
+A place is added on its own only if the whole visit fits its opening hours, read either
+with certainty (parse_status 'ok') or as the span common to every season and day listed
+(hours.safe_hours), which is marked for the user to check. Places asked for with --must
+are tried first and may have unreadable hours; those are marked too.
 
 Usage (from the repository root):
     python app/itinerary.py --from "대전역" --date 2026-12-23 --start 10:00 --end 18:00
     python app/itinerary.py --from "대전역" --must "대전시립미술관" --must "한밭수목원"
+    python app/itinerary.py --list-hours     # what was read from the uncertain texts
 """
 import argparse
 import datetime
@@ -19,7 +21,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sync"))
-from hours import clean  # noqa: E402
+from hours import clean, safe_hours, weekdays_only  # noqa: E402
 from router import (MAX_WALK_ONLY_MIN, SPEED_RANGE_KMH, Router, describe_taxi,  # noqa: E402
                     metres, resolve, taxi_estimate)
 
@@ -45,19 +47,25 @@ def hhmm(minutes):
 
 
 def load_places(conn, weekday):
-    """All places with coordinates; 'hours' is (open, close) in minutes, or None if uncertain."""
+    """All places with coordinates; 'hours' is (open, close) in minutes, or None if
+    unreadable; 'check' is True unless they were read with certainty."""
     out = []
     for cid, ctype, title, lat, lon, o, c, closed, status, use, rest in conn.execute(
             "SELECT p.contentid, p.contenttypeid, p.title, p.lat, p.lon, h.open_time, h.close_time, "
             "h.closed_weekdays, h.parse_status, h.usetime_raw, h.restdate_raw FROM places p "
             "LEFT JOIN place_hours h USING (contentid) WHERE p.lat IS NOT NULL ORDER BY p.contentid"):
-        hours = None
+        hours, days, safe = None, [], None
         if status == "ok":
+            days = closed.split(",") + (["sat", "sun"] if weekdays_only(use) else [])
+        elif safe := safe_hours(use, rest):
+            o, c, closed = safe
+            days = closed.split(",")
+        if status == "ok" or safe:
             hours = to_min(o), to_min(c)
             if hours[1] <= hours[0]:
                 hours = hours[0], hours[1] + 1440  # closes after midnight
         out.append({"id": cid, "title": title, "at": (lat, lon), "hours": hours,
-                    "closed": status == "ok" and weekday in closed.split(","),
+                    "closed": weekday in days, "days": days, "check": status != "ok",
                     "stay": STAY_MIN.get(ctype, 60),
                     "raw": " / ".join(clean(t).replace("\n", " ") for t in (use, rest) if t)})
     return out
@@ -123,7 +131,7 @@ def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
     must = list({p["id"]: p for p in must}.values())
     max_places = max(max_places, len(must))
     must_ids = {p["id"] for p in must}
-    left_out = [(p, "closed that day") for p in must if p["closed"]]
+    left_out = [(p, "may be closed that day" if p["check"] else "closed that day") for p in must if p["closed"]]
     must = [p for p in must if not p["closed"]]
     others = [p for p in places if p["hours"] and not p["closed"] and p["id"] not in must_ids]
     items, here, now, visits, back = [], start_at, start, 0, None
@@ -203,7 +211,7 @@ def describe(router, items, left_out):
                      + (f" (arrive {hhmm(it['arrive'])}, opens {hhmm(it['begin'])})" if wait else ""))
         if p["hours"]:
             lines.append(f"       open {hhmm(p['hours'][0])}–{hhmm(p['hours'][1])}")
-        else:
+        if p["check"]:
             lines.append(f"       CHECK OPENING HOURS: {p['raw'] or 'none given'}")
     if not items:
         lines.append("No place fits this time window.")
@@ -215,15 +223,28 @@ def describe(router, items, left_out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", default="data/places.db")
-    ap.add_argument("--from", dest="src", required=True, help="place, station, bus stop or lat,lon")
+    ap.add_argument("--from", dest="src", help="place, station, bus stop or lat,lon")
     ap.add_argument("--date", type=datetime.date.fromisoformat, default=datetime.date.today())
     ap.add_argument("--start", type=to_min, default="10:00")
     ap.add_argument("--end", type=to_min, default="18:00", help="when you must be back at the start")
     ap.add_argument("--must", action="append", default=[], help="a place to include (repeatable)")
+    ap.add_argument("--list-hours", action="store_true", help="list the uncertain places and what was read")
     args = ap.parse_args()
+    if not (args.src or args.list_hours):
+        ap.error("--from is required")
     conn = sqlite3.connect(args.db)
     weekday = WEEKDAYS[args.date.weekday()]
     places = load_places(conn, weekday)
+    if args.list_hours:
+        unsure = [p for p in places if p["check"]]
+        usable = [p for p in unsure if p["hours"]]
+        for p in usable + [p for p in unsure if not p["hours"]]:
+            read = (f"{hhmm(p['hours'][0])}–{hhmm(p['hours'][1])}, closed {','.join(filter(None, p['days'])) or '-'}"
+                    if p["hours"] else "not usable")
+            print(f"- {p['title']}: {read}\n    {p['raw'] or 'no text'}")
+        print(f"\nCertain: {len(places) - len(unsure)}; safe span, to check: {len(usable)}; "
+              f"not usable: {len(unsure) - len(usable)}")
+        return
     lat, lon, name = resolve(conn, args.src)
     router = Router(conn, weekday if weekday in ("sat", "sun") else "weekday")
     try:
