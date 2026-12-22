@@ -73,6 +73,10 @@ class TestAssistant(unittest.TestCase):
         a, _ = assistant(text("999번 버스를 타세요."), text("그래도 999번이에요."))
         self.assertIn("확인되지 않은 숫자: 999", a.ask("길 알려줘"))
 
+    def test_tomorrows_date_is_known(self):
+        a, _ = assistant(text("내일은 12월 23일이에요."))
+        self.assertEqual(a.ask("내일 어디 갈까?"), "내일은 12월 23일이에요.")
+
     def test_wrong_arguments_go_back_as_errors(self):
         a, fake = assistant(calls(("get_route", {**ROUTE[1], "origin": "화성"}), ("plan_day", {"date": "내일"}),
                                   ("fly", {})), text("찾지 못했어요."))

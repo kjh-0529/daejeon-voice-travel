@@ -199,7 +199,8 @@ class Assistant:
     def ask(self, question):
         kept, known, began = len(self.messages), set(self.known), time.time()
         self.stats = {"calls": 0, "in": 0, "cache_write": 0, "out": 0, "tools": [], "retried": []}
-        self.known |= known_numbers(f"{question} {self.today}")
+        tomorrow = self.today + datetime.timedelta(days=1)  # "내일" is often said back as a date
+        self.known |= known_numbers(f"{question} {self.today} {tomorrow}")
         self.messages.append({"role": "user", "content": question})
         try:
             reply = self._reply()
