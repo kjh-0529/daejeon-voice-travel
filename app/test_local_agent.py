@@ -65,6 +65,13 @@ class TestLocal(unittest.TestCase):
         self.assertIn("돌아와요", text)
         self.assertIn("출발 시각, 도착 시각은 말씀하지 않으셔서", text)
 
+    def test_plan_for_today_does_not_start_in_the_past(self):
+        at = lambda h, m: datetime.datetime.combine(TODAY, datetime.time(h, m))
+        self.assertEqual([la.default_start(TODAY, at(*t)) for t in ((8, 0), (14, 0), (14, 1))], [600, 840, 870])
+        self.assertEqual(la.default_start(TODAY + datetime.timedelta(days=1), at(14, 1)), 600)
+        self.a.fixed = at(18, 10)
+        self.assertIn("시간이 없어요", self.a.answer("A에서 코스 짜줘", intent="plan", origin="A", must_visit=[]))
+
     def test_particles(self):
         self.assertEqual([la.josa(w, "로") for w in ("대전역", "서울", "정부청사")], ["대전역으로", "서울로", "정부청사로"])
 

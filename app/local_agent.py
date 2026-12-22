@@ -98,6 +98,12 @@ def find_date(text, today):
     return None
 
 
+def default_start(day, now):
+    """When a plan sets off if nobody said: 10:00, or for today the next half hour after that."""
+    soon = -(-(now.hour * 60 + now.minute) // 30) * 30 if day == now.date() else 0
+    return max(600, soon)
+
+
 def squeeze(text):
     return re.sub(r"\s", "", text)
 
@@ -198,12 +204,17 @@ class LocalAssistant:
     """ask() returns the answer; .stats describes the last question."""
 
     def __init__(self, conn, url=URL, today=None):
-        self.conn, self.url, self.fixed_today = conn, url, today
+        self.conn, self.url = conn, url
+        self.fixed = today and datetime.datetime.combine(today, datetime.time())  # for tests
         self.routers, self.stats = {}, {}
 
     @property
     def today(self):
-        return self.fixed_today or datetime.datetime.now(KST).date()
+        return self.now.date()
+
+    @property
+    def now(self):
+        return self.fixed or datetime.datetime.now(KST)
 
     def _model(self, question):
         r = requests.post(f"{self.url}/v1/chat/completions", timeout=120, json={
@@ -300,7 +311,10 @@ class LocalAssistant:
         weekday, router = day_router(self.conn, day, self.routers)
         places = load_places(self.conn, weekday)
         lat, lon, name = resolve(self.conn, form.get("origin", "대전역"))
-        start, end = to_min(form.get("start_time", "10:00")), to_min(form.get("end_time", "18:00"))
+        start = to_min(form["start_time"]) if "start_time" in form else default_start(day, self.now)
+        end = to_min(form.get("end_time", "18:00"))
+        if start >= end and "start_time" not in form:
+            return f"오늘은 {clock(end)}까지 둘러볼 시간이 없어요. 내일 코스로 물어보시거나 끝나는 시각을 말씀해 주세요."
         must = [itinerary.find_place(places, m) for m in form["must_visit"]]
         items, left_out = itinerary.build(router, [p for p in places if p["title"] != name],
                                           (lat, lon), start, end, must)
