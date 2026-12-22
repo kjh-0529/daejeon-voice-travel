@@ -104,6 +104,9 @@ class TestRouter(unittest.TestCase):
         self.assertEqual([r.route_info[l[1]][0] for l in legs if l[0] == "ride"], ["Line 1"])
         self.assertIn("subway Line 1", r.describe(total, legs))
         self.assertAlmostEqual(total, 5 + 3 + 4.5, places=3)  # wait + penalty + 4 min + 30 s dwell
+        # subway_only never boards a bus
+        s_total, s_legs = r.route(STOPS["B"], STOPS["D"], subway_only=True)
+        self.assertNotIn("ride", [l[0] for l in s_legs if l[1] and not l[1].startswith("M")])
 
     def test_subway_station_without_position_does_not_cut_line(self):
         conn = network()

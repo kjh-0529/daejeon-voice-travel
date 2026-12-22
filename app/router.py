@@ -151,8 +151,9 @@ class Router:
                 if other != sid:
                     self.edges[("S", sid)].append((("S", other), walk_min(m), "walk", None))
 
-    def route(self, start, end):
-        """start and end are (lat, lon). Returns (total_minutes, legs) or None."""
+    def route(self, start, end, subway_only=False):
+        """start and end are (lat, lon). Returns (total_minutes, legs); the weighted cost that
+        chose it is left in self.last_cost. subway_only skips buses (for --compare)."""
         heap, best, prev = [(0.0, ("START",))], {("START",): 0.0}, {}
         start_links = [(("S", sid), walk_min(m), "walk", None) for sid, m in self.access(*start)]
         end_links = dict(self.access(*end))
@@ -168,10 +169,13 @@ class Router:
                     best_cost, legs = cost, self._legs(prev, node, end_links[node[1]])
             nexts = start_links if node == ("START",) else self.edges.get(node, [])
             for nxt, w, kind, cd in nexts:
+                if subway_only and kind == "board" and not cd.startswith("M"):
+                    continue
                 nt = t + (w * WALK_WEIGHT if kind == "walk" else w)
                 if nt < best.get(nxt, math.inf):
                     best[nxt], prev[nxt] = nt, (node, kind, cd, w)
                     heapq.heappush(heap, (nt, nxt))
+        self.last_cost = best_cost
         return sum(l[4] for l in legs), legs  # real minutes (wait legs still hold the penalty)
 
     def _legs(self, prev, node, last_walk_m):
@@ -273,6 +277,8 @@ def main():
     ap.add_argument("--to", dest="dst")
     ap.add_argument("--day", choices=["weekday", "sat", "sun"], default="weekday")
     ap.add_argument("--stats", action="store_true")
+    ap.add_argument("--compare", action="store_true",
+                    help="also show the best subway-and-walk route and both choice scores")
     args = ap.parse_args()
     conn = sqlite3.connect(args.db)
     r = Router(conn, args.day)
@@ -288,6 +294,13 @@ def main():
     total, legs = r.route(a[:2], b[:2])
     print(f"{a[2]} → {b[2]}")
     print(r.describe(total, legs))
+    if args.compare:
+        chosen = r.last_cost
+        s_total, s_legs = r.route(a[:2], b[:2], subway_only=True)
+        print(f"\n[compare] choice score of the route above: {chosen:.1f} "
+              f"(walking x{WALK_WEIGHT}, +{TRANSFER_PENALTY_MIN} per boarding)")
+        print(f"[compare] best route without buses, score {r.last_cost:.1f}:")
+        print(r.describe(s_total, s_legs))
     print(describe_taxi(taxi_estimate(a[:2], b[:2])))
 
 
