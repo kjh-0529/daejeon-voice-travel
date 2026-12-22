@@ -66,11 +66,8 @@ python app\router.py --from "대전시립미술관" --to "대동벽화마을"
 
 ## 5. 지금 하던 일 (다음 할 일)
 
-1. **지하철 역 위치 확인**(커밋 98b26d1 이후 재실행 필요): `python sync\subway_sync.py`
-   - `Stations with no position at all: none`인지 확인합니다.
-   - 대동·중앙로·서대전네거리·오룡·용문·탄방·현충원 줄에 나온 정류장 이름이 그 역 근처가 맞는지 확인합니다.
-   - `Neighbours further apart than their track allows: none`인지 확인합니다.
-2. **경로 1 재실행**: 시립미술관→대동벽화마을에 `subway Line 1`이 나오고 66분이 50분 안팎으로 줄어드는지 봅니다(지도 앱 47~48분).
+1. ✅ 지하철 역 22개 위치 확인 (2026-12-22).
+2. ✅ 경로 1이 지도 앱과 같은 618번 → 정부청사역 → 대동역으로 나옴: 60분(지도 47~48분).
 3. **택시 추정 검증**: 경로 3개의 자동차 거리·시간과 카카오T 요금을 지도 앱에서 확인해 `app/router.py`의 `CAR_KMH`, `ROAD_FACTOR`를 맞춥니다. 요금 상수는 대전시 공식 고시로 확인합니다.
 4. **Day 3 손 검사**: 장소 10곳 지도 확인, `python sync\tourapi_hours.py --report-only --status partial` 검토.
 5. **Day 5**: 하루 일정 만들기(장소 + 경로 계산 + 운영시간 `ok`만 사용).
