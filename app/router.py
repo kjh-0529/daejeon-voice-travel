@@ -20,6 +20,7 @@ import heapq
 import math
 import sqlite3
 import statistics
+import sys
 from collections import defaultdict
 
 WALK_KMH = 4.5
@@ -261,7 +262,7 @@ def taxi_estimate(start, end):
 
 def describe_taxi(t):
     return (f"Taxi or car: about {t['km']:.1f} km, ~{t['minutes']:.0f} min, "
-            f"about {t['fare_low']:,}–{t['fare_high']:,} won by taxi "
+            f"about {t['fare_low']:,}~{t['fare_high']:,} won by taxi "
             f"(estimate: daytime fare, no live traffic; night surcharge not included)")
 
 
@@ -285,6 +286,7 @@ def resolve(conn, text):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")  # Windows pipes use cp949, which lacks some characters
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--from", dest="src")

@@ -106,6 +106,7 @@ def metres(lat1, lon1, lat2, lon2):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")  # Windows pipes use cp949, which lacks some characters
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--pair", nargs=2, type=int, metavar=("FROM", "TO"),

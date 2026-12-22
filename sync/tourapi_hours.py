@@ -85,11 +85,12 @@ def report(conn, sample, status=None):
         "WHERE ? IS NULL OR h.parse_status = ? ORDER BY RANDOM() LIMIT ?", (status, status, sample))
     for title, use, rest, o, c, closed, status in rows:
         one = lambda s: (s or "-").replace("\n", " / ")[:80]
-        print(f"- {title} [{status}]\n    hours : {one(use)}\n    → {o}–{c}"
+        print(f"- {title} [{status}]\n    hours : {one(use)}\n    → {o}~{c}"
               f"\n    closed: {one(rest)}\n    → {closed if closed is not None else '?'}")
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")  # Windows pipes use cp949, which lacks some characters
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--refresh", action="store_true", help="fetch every place again")

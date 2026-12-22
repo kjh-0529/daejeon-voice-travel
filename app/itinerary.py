@@ -211,7 +211,7 @@ def describe(router, items, left_out):
     lines = []
     for it in items:
         if it["kind"] == "lunch":
-            lines.append(f"{hhmm(it['begin'])}–{hhmm(it['leave'])}  Lunch near where you are")
+            lines.append(f"{hhmm(it['begin'])}~{hhmm(it['leave'])}  Lunch near where you are")
             continue
         to = it["place"]["at"] if it["kind"] == "visit" else it["to"]
         lines.append(f"{hhmm(it['depart'])}  " + router.describe(it["total"], it["legs"]).replace("\n", "\n     "))
@@ -221,10 +221,10 @@ def describe(router, items, left_out):
             continue
         p = it["place"]
         wait = it["begin"] - it["arrive"]
-        lines.append(f"{hhmm(it['begin'])}–{hhmm(it['leave'])}  {p['title']}"
+        lines.append(f"{hhmm(it['begin'])}~{hhmm(it['leave'])}  {p['title']}"
                      + (f" (arrive {hhmm(it['arrive'])}, opens {hhmm(it['begin'])})" if wait else ""))
         if p["hours"]:
-            lines.append(f"       open {hhmm(p['hours'][0])}–{hhmm(p['hours'][1])}")
+            lines.append(f"       open {hhmm(p['hours'][0])}~{hhmm(p['hours'][1])}")
         if p["check"]:
             lines.append(f"       CHECK OPENING HOURS: {p['raw'] or 'none given'}")
     if not items:
@@ -235,6 +235,7 @@ def describe(router, items, left_out):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")  # Windows pipes use cp949, which lacks some characters
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--from", dest="src", help="place, station, bus stop or lat,lon")
@@ -253,7 +254,7 @@ def main():
         unsure = [p for p in places if p["check"]]
         usable = [p for p in unsure if p["hours"]]
         for p in usable + [p for p in unsure if not p["hours"]]:
-            read = (f"{hhmm(p['hours'][0])}–{hhmm(p['hours'][1])}, closed {','.join(filter(None, p['days'])) or '-'}"
+            read = (f"{hhmm(p['hours'][0])}~{hhmm(p['hours'][1])}, closed {','.join(filter(None, p['days'])) or '-'}"
                     if p["hours"] else "not usable")
             print(f"- {p['title']}: {read}\n    {p['raw'] or 'no text'}")
         print(f"\nCertain: {len(places) - len(unsure)}; safe span, to check: {len(usable)}; "
@@ -271,7 +272,7 @@ def main():
                                 (lat, lon), args.start, args.end, must)
     except ValueError as e:
         sys.exit(str(e))
-    print(f"{args.date} ({weekday}) from {name}, {hhmm(args.start)}–{hhmm(args.end)}\n")
+    print(f"{args.date} ({weekday}) from {name}, {hhmm(args.start)}~{hhmm(args.end)}\n")
     print(describe(router, items, left_out))
     bad = problems(router, items, args.start, args.end)
     print("Self-check: " + ("; ".join(bad) if bad else "all times fit the opening hours and the router"))
