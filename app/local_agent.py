@@ -120,6 +120,8 @@ def tidy(form, question):
     if "origin" in out and not re.search(  # "부모님이랑" is no place to start from
             re.escape(squeeze(out["origin"])) + "(?:에서|부터|출발|시작|갔다|근처|앞)", said):
         del out["origin"]
+    if not out.get("area", "구").endswith(("구", "동")):  # a misheard word, not a district
+        del out["area"]
     if out["intent"] == "route" and "destination" not in out:
         return {"intent": "other"}
     if out["intent"] == "plan":

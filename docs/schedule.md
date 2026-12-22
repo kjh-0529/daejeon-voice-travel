@@ -64,8 +64,8 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 |---|---|---|---|
 | Choose the LLM: hosted API (no time left to measure local models; decision 14) | Both | Provider and key ready | ✅ Free local Qwen3.5-4B (decision 15) |
 | LLM agent with tools (place search, router, itinerary); no invented stops or times | C | Text question → itinerary answer; every number matches the router | 🔄 `app/local_agent.py`: 30/30 questions understood on my PC too, about 3 s each; answers on real data pending |
-| STT Whisper small + TTS (MeloTTS if it installs in time, otherwise a hosted TTS for the demo only) | C | Spoken question → spoken answer | ⬜ |
-| Gradio push-to-talk page | C | Works in a browser | ⬜ |
+| STT Whisper small + TTS MeloTTS (decision 16) | C | Spoken question → spoken answer | 🔄 `app/stt.py`, `app/tts.py` work here; run on my PC pending |
+| Gradio push-to-talk page | C | Works in a browser | 🔄 `app/voice_app.py` passes a browser test here; run on my PC pending |
 | Start the AWS instance (g4dn if the GPU quota is approved, else c7i) after the budget alert | Me | App reachable | ⬜ |
 
 ### Day 7 — Thu 12/24: demo
@@ -76,13 +76,13 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | README: results, limits, how to run | C | English and Korean docs updated | ⬜ |
 | Demo rehearsal | Me | 3 scenarios succeed | ⬜ |
 
-**Cut to keep 12/24 (can return later):** live bus arrivals, weather, festivals, subway transfers, STT place-name correction, measuring local LLMs, evaluation reduced from 20 to 10 questions.
+**Cut to keep 12/24 (can return later):** live bus arrivals, weather, festivals, subway transfers, evaluation reduced from 20 to 10 questions.
 
 ## Risks
 
 - **Company server down (from 12/17, two weeks):** measurements and the demo move to AWS Sydney (decision 13). GPU quota request pending; CPU fallback available. Budget alert and spend limit first.
 - **Schedule:** about four days behind (12/21 is planned Day 7; work is starting Day 3). Re-planned on 12/21 to keep 12/24: days 4–7 below, with the cuts listed.
-- **CPU speed:** Whisper is measured: turbo is too slow, small is used (decision 12). MeloTTS speed is still unknown (Day 8). Using all 60 cores made inference slower; run within one socket.
+- **CPU speed:** Whisper is measured: turbo is too slow, small is used (decision 12). MeloTTS needs about 0.4 s per second of speech on 4 vCPUs. Using all 60 cores made inference slower; run within one socket.
 - **Disk:** 18 GB free on `/home`. MeloTTS needs PyTorch, which can take several more GB.
 - **HTTPS on the company network:** depends on company policy for certificates. Fallback: demo from a laptop browser.
 - **Key approval:** most are auto-approved; a delay pushes Day 3.

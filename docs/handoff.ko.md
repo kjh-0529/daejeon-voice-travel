@@ -17,8 +17,11 @@
    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    python -m venv .venv --prompt daejeon
    .venv\Scripts\activate
-   python -m pip install -r sync\requirements.txt -r app\requirements.txt
+   python -m pip install uv
+   uv pip install -r sync\requirements.txt -r app\requirements.txt
+   uv pip install --no-deps git+https://github.com/myshell-ai/MeloTTS@209145371cff8fc3bd60d7be902ea69cbdb7965a
    ```
+   마지막 줄은 음성 합성(MeloTTS)입니다. 정식 설치 패키지가 깨져 있어 이렇게 따로 받습니다.
 4. 저장소 최상위에 **`.env`** 파일을 만들고 인증키를 넣습니다. 키는 data.go.kr 마이페이지의 **Decoding 키**입니다.
    ```
    DATA_GO_KR_KEY=여기에_키
@@ -59,7 +62,11 @@ cd app; $env:PYTHONPATH="..\sync"; python -m unittest; cd ..
 python app\router.py --from "대전시립미술관" --to "대동벽화마을"
 python app\eval_understand.py
 python app\local_agent.py "대전시립미술관에서 대동벽화마을까지 어떻게 가?"
+python app\tts.py "618번 버스를 타고 정부청사역에서 내리세요." out.wav
+python app\eval_understand.py --voice
+python app\voice_app.py
 ```
+마지막 명령은 음성 화면입니다. 처음에는 음성 모델 약 1.2 GB를 받습니다. 준비되면 브라우저에서 http://127.0.0.1:7860 을 여세요.
 
 ## 4. AWS (필요할 때만)
 

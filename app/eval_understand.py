@@ -3,10 +3,15 @@ right one, after our own clean-up. Needs llama-server running (see local_agent.p
 
     python app/eval_understand.py            # all questions
     python app/eval_understand.py --set new  # only one set
+    python app/eval_understand.py --voice    # said by our own voice, then heard by Whisper
+
+--voice needs data/places.db and the speech packages. A clean computer voice is easier to hear
+than a person in a noisy place, so it shows the best case.
 """
 import argparse
 import datetime
 import os
+import sqlite3
 import sys
 import time
 
@@ -77,23 +82,42 @@ def differences(got, want):
             and norm(got.get(k)) != norm(want.get(k))}
 
 
+def make_voice(db):
+    """A function that says a text with our TTS and returns what Whisper hears."""
+    import numpy as np
+
+    from stt import Listener
+    from tts import Speaker
+    speaker, listener = Speaker(), Listener(sqlite3.connect(db))
+
+    def say_and_hear(text):
+        audio = np.concatenate(list(speaker.say(text))) / 32768
+        at = np.arange(0, len(audio) / speaker.rate, 1 / 16000)  # Whisper wants 16 kHz
+        return listener.hear(np.interp(at, np.arange(len(audio)) / speaker.rate, audio).astype(np.float32))
+    return say_and_hear
+
+
 def main():
     sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--set", choices=SETS, action="append")
     ap.add_argument("--url", default=URL)
+    ap.add_argument("--voice", action="store_true")
+    ap.add_argument("--db", default="data/places.db", help="place names for --voice")
     args = ap.parse_args()
+    hear = make_voice(args.db) if args.voice else lambda text: text
     assistant = LocalAssistant(None, args.url, TODAY)
     for name in args.set or SETS:
         right, times = 0, []
         for question, want in SETS[name]:
             began = time.time()
-            got = assistant.understand(question)
+            heard = hear(question)
+            got = assistant.understand(heard)
             times.append(time.time() - began)
             bad = differences(got, want)
             right += not bad
             if bad:
-                print(f"X {question}\n    " + "; ".join(f"{k}: got {g}, want {w}" for k, (g, w) in bad.items()))
+                print(f"X {question}\n" + (f"    heard: {heard}\n" if args.voice else "") + "    " + "; ".join(f"{k}: got {g}, want {w}" for k, (g, w) in bad.items()))
         times.sort()
         print(f"{name}: {right}/{len(times)} right; seconds per question: median {times[len(times) // 2]:.1f}, "
               f"slowest {times[-1]:.1f}", flush=True)
