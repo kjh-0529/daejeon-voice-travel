@@ -18,11 +18,12 @@
 
 The models stay on the PC once downloaded. Run it once with Wi-Fi off before the demo to be sure it needs no network.
 
-## Three scenarios to show
+## Scenarios to show
 
 1. **Directions** (question 4): a route mixing bus and subway, with a taxi fare range.
 2. **Day trip** (question 8): two chosen places, restaurants for lunch and the time back, in one answer.
 3. **Saying it does not know** (question 9): it does not invent a place.
+4. **A themed route**: the "관광명소 돌아보기" button. Expo Aquarium, Hanbit Tower, Hanbat Arboretum and Lee Ungno Museum, back at 17:52 (real data on 2026-12-23, 112 minutes on the way). It needs no language model, so it is the fastest and works even if `llama-server` fails.
 
 If speech is misheard, correct the text in the question box and press "물어보기". If the microphone fails, click an example question; it is asked at once. "다시 듣기" plays the answer again.
 
