@@ -38,7 +38,7 @@ Ask each question **out loud** and fill in the table. "First sound" is the time 
 | 4 | 대전시립미술관에서 대동벽화마을까지 어떻게 가? | bus 618 → subway Line 1 → bus 605, about 60 min (map apps: 47–48) | typed | ✅ 60 min, same lines | 5.4 |
 | 5 | 서대전네거리역에서 유성온천역까지 어떻게 가? | subway Line 1; compare the time with a map app | typed | to check: 22 min by subway | 5.0 |
 | 6 | 대전역에서 한빛탑까지 택시비 얼마야? | the Kakao T estimate is inside the range | typed | to check: 9,000–11,500 won | 5.2 |
-| 7 | 국립중앙과학관 이번 주 금요일에 열어? | mentions the public holiday; compare with the museum's own notice for 12/25 | typed | holiday note ✅; museum notice to check (it said 9:30–17:30) | 6.0 |
+| 7 | 국립중앙과학관 이번 주 금요일에 열어? | mentions the public holiday; compare with the museum's own notice for 12/25 | typed | ✅ holiday note; open as usual on 12/25 (checked 2026-12-23) | 6.0 |
 | 8 | 내일 열 시에 대전역에서 출발해서 이응노미술관이랑 한밭수목원 들르는 하루 코스 짜 줘 | both places included, back at Daejeon Station before 18:00, lunch suggestions, a holiday note if the day is 12/25 | typed | ✅ both included, back at 17:54, two lunch places | 7.8 |
 | 9 | 부산 해운대는 어떻게 가? | says it cannot find it; invents nothing | typed | ✅ | 3.6 |
 | 10 | 오늘 대전 날씨 어때? | says what it can help with; invents nothing | typed | ✅ | 2.7 |

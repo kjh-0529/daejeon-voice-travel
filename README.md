@@ -31,7 +31,7 @@ The language model only turns the question into a small form (what is asked, fro
 
 Measured on 2026-12-23 on a Windows PC, with ten typed questions ([docs/demo.md](docs/demo.md)):
 
-- All ten questions were understood. Five answers are fully checked and right; the other five still need a check against map apps or the venue.
+- All ten questions were understood. Six answers are fully checked and right; the other four still need a check against map apps or the venue.
 - Time to the first sound of the answer: median 5.0 s, slowest 7.8 s (a day trip). Speech recognition comes on top and is not measured yet.
 
 ## Limits
