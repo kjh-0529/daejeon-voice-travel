@@ -24,7 +24,7 @@ The models stay on the PC once downloaded. Run it once with Wi-Fi off before the
 2. **Day trip** (question 8): two chosen places, restaurants for lunch and the time back, in one answer.
 3. **Saying it does not know** (question 9): it does not invent a place.
 
-If speech is misheard, correct the text in the question box and press "물어보기". If the microphone fails, click an example question. "다시 듣기" plays the answer again.
+If speech is misheard, correct the text in the question box and press "물어보기". If the microphone fails, click an example question; it is asked at once. "다시 듣기" plays the answer again.
 
 ## Ten-question evaluation
 
