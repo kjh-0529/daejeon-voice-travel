@@ -31,10 +31,10 @@ If speech is misheard, correct the text in the question box and press "물어보
 
 The PC does all the work; the phone is only the screen and microphone. The PC page stays the main demo.
 
-- **By QR code (Android and iPhone):** just before the demo, `python app/voice_app.py --share` prints a temporary `https://….gradio.live` address and a login; both are new at every start, so keep it running. Open the address in Chrome on the PC and make a QR code from the menu (Cast, save, and share > Create QR code). The PC page then asks for the login too. Turn silent mode off on an iPhone. One question is answered at a time, so let one or two people in. Ctrl+C closes the address.
+- **By QR code (Android and iPhone):** just before the demo, `python app/voice_app.py --share` prints a temporary `https://….gradio.live` address, new at every start, so keep it running. The login is `admin` / `admin`. Open the address in Chrome on the PC and make a QR code from the menu (Cast, save, and share > Create QR code). The PC page then asks for the login too. Turn silent mode off on an iPhone. One question is answered at a time, so let one or two people in. Ctrl+C closes the address.
 - **Fallback, Android by USB cable (opens nothing to the internet):** start `python app/voice_app.py` as usual, turn on USB debugging, connect the cable, and in Chrome on the PC forward port `7860` to `127.0.0.1:7860` at `chrome://inspect/#devices` (keep that tab open). Open `http://localhost:7860` in Chrome on the phone. Turn USB debugging off afterwards.
 
-`--share` opens this page to the internet, and speech and answers pass through Gradio's relay server. Get permission first on a company PC or network, and never publish the address or password. If antivirus software blocks the tunnel program (frpc), only the address is missing; the PC page still starts.
+`--share` opens this page to the internet, and speech and answers pass through Gradio's relay server. Get permission first on a company PC or network, and never publish the address: the password is easy to guess, so close it right after the demo. If antivirus software blocks the tunnel program (frpc), only the address is missing; the PC page still starts.
 
 ## Ten-question evaluation
 
