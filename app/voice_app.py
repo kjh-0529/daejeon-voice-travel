@@ -14,6 +14,7 @@ import time
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 sys.path.insert(0, os.path.dirname(__file__))
 import gradio as gr  # noqa: E402
+import numpy as np  # noqa: E402
 import requests  # noqa: E402
 
 from itinerary import day_router  # noqa: E402
@@ -24,6 +25,24 @@ from tts import PAUSE_S, Speaker  # noqa: E402
 EXAMPLES = ["대전시립미술관에서 대동벽화마을까지 어떻게 가?",
             "내일 10시에 대전역에서 출발해서 이응노미술관이랑 한밭수목원 들르는 하루 코스 짜줘",
             "한밭수목원 근처 맛집 추천해줘", "국립중앙과학관 이번 주 금요일에 열어?"]
+
+# Speakers and Bluetooth earphones sleep when nothing plays and swallow the first sound while waking.
+LEAD_S = 0.3  # silence before the first sentence
+KEEP_AWAKE = """() => {  // noise far too quiet to hear, from the first click or key press on
+    const start = () => {
+        if (window.keepAwake) return;
+        const ctx = window.keepAwake = new AudioContext();
+        const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() - 0.5) * 0.0002;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+        noise.connect(ctx.destination);
+        noise.start();
+    };
+    for (const event of ["click", "keydown"]) document.addEventListener(event, start, {capture: true});
+}"""
 
 
 def build(listener, assistant, speaker):
@@ -57,7 +76,8 @@ def build(listener, assistant, speaker):
         for sentence in speaker.say(text):
             time.sleep(max(0, ends - time.time()))
             if not ends:
-                note += f" · 첫 소리까지 모두 {time.time() - began:.1f}초"
+                sentence = np.concatenate([np.zeros(int(speaker.rate * LEAD_S), sentence.dtype), sentence])
+                note += f" · 첫 소리까지 모두 {time.time() - began + LEAD_S:.1f}초"
                 print(note)
             yield (speaker.rate, sentence), note
             ends = time.time() + len(sentence) / speaker.rate + PAUSE_S
@@ -87,6 +107,7 @@ def build(listener, assistant, speaker):
                                  trigger_mode="multiple")
         for new_question in (mic.start_recording, ask.click, question.submit):  # stop talking
             new_question(lambda: None, None, voice, cancels=spoken)
+        page.load(None, js=KEEP_AWAKE)
     return page
 
 

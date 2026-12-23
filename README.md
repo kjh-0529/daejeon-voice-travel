@@ -27,6 +27,13 @@ speech → Whisper small → question → Qwen3.5-4B fills in a form → Python 
 
 The language model only turns the question into a small form (what is asked, from where, to where, when). Places, stops, times and fares come from the database and from code, so the model cannot make them up.
 
+## Results so far
+
+Measured on 2026-12-23 on a Windows PC, with ten typed questions ([docs/demo.md](docs/demo.md)):
+
+- All ten questions were understood. Five answers are fully checked and right; the other five still need a check against map apps or the venue.
+- Time to the first sound of the answer: median 5.0 s, slowest 7.8 s (a day trip). Speech recognition comes on top and is not measured yet.
+
 ## Limits
 
 - **Timetables:** waiting and riding times are estimates from bus headways and distances; there are no live arrivals. One route compared with two map apps: 60 minutes here, 47–48 there.
