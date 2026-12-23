@@ -111,6 +111,8 @@ class Speaker:
         from transformers.utils import logging
 
         logging.set_verbosity_error()  # it lists every unused weight
+        # The next sentence is made while the last one plays: leave a core for the browser's sound.
+        torch.set_num_threads(max(1, torch.get_num_threads() - 1))
 
         if not hasattr(torch.jit, "script"):  # removed in new torch; melo uses it only for speed
             torch.jit.script = lambda f: f

@@ -65,7 +65,7 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Choose the LLM: hosted API (no time left to measure local models; decision 14) | Both | Provider and key ready | ✅ Free local Qwen3.5-4B (decision 15) |
 | LLM agent with tools (place search, router, itinerary); no invented stops or times | C | Text question → itinerary answer; every number matches the router | 🔄 `app/local_agent.py`: 30/30 questions understood on my PC too, about 3 s each; three answers on real data correct |
 | STT Whisper small + TTS MeloTTS (decision 16) | C | Spoken question → spoken answer | 🔄 `app/stt.py`, `app/tts.py` work here; run on my PC pending |
-| Gradio push-to-talk page | C | Works in a browser | 🔄 `app/voice_app.py` passes a browser test here; runs on my PC; the first sound was cut off (likely the sound device waking up), fix to confirm |
+| Gradio push-to-talk page | C | Works in a browser | 🔄 `app/voice_app.py` passes a browser test here; runs on my PC; the start of an answer sometimes went missing (probably the player; not reproduced here) → Gradio's player replaced by our own, to confirm on my PC |
 | Restaurants: collection, lunch in the plan, "food near X" (decision 17) | C + Me | Real restaurants in the answers | 🔄 352 restaurants collected; answers use them. Found on real data: kitchen breaks ("준비시간 15:00~17:00") were read as the opening hours, so those restaurants were skipped at lunch. Fixed; rerun pending |
 | Start the AWS instance (g4dn if the GPU quota is approved, else c7i) after the budget alert | Me | App reachable | ➡️ After the demo: the demo runs on my PC (decision 18) |
 
