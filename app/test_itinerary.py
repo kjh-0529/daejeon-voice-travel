@@ -14,9 +14,9 @@ from test_router import STOPS, network  # noqa: E402
 START, END = 600, 1080  # 10:00-18:00
 
 
-def place(pid, stop, hours=(540, 1080), closed=False, stay=60, featured=True):
+def place(pid, stop, hours=(540, 1080), closed=False, stay=60, featured=True, breaks=()):
     return {"id": pid, "title": pid, "at": STOPS[stop], "hours": hours, "closed": closed,
-            "stay": stay, "check": hours is None,
+            "stay": stay, "breaks": breaks, "check": hours is None,
             "featured": featured, "raw": "매주 다름"}
 
 
@@ -87,6 +87,19 @@ class TestItinerary(unittest.TestCase):
                         rnd.random() < .2, rnd.choice((60, 90))) for i in range(8)]
             items, _ = self.plan(ps, rnd.randrange(480, 900, 15), rnd.randrange(960, 1300, 15), must=ps[:2])
             self.assertLessEqual(sum(i["kind"] == "visit" for i in items), it.MAX_PLACES)
+
+    def test_no_visit_runs_into_a_break(self):
+        items, _ = self.plan([], must=[place("cook", "A", breaks=[(630, 700)])])
+        self.assertEqual(items[0]["begin"], 700)
+        self.assertEqual(it.problems(self.r, items, START, END), [])
+        items[0]["place"]["breaks"] = [(720, 730)]
+        self.assertEqual(it.problems(self.r, items, START, END), ["cook: outside its opening hours"])
+
+    def test_food_near_skips_a_break(self):
+        noodles = place("noodles", "A", hours=(660, 1320), breaks=[(900, 1020)])
+        found = lambda t: bool(it.food_near([noodles], STOPS["A"], t, t + 60))
+        self.assertEqual([found(t) for t in (650, 720, 840, 850, 960, 1020, 1270)],
+                         [False, True, True, False, False, True, False])
 
     def test_problems_finds_a_broken_plan(self):
         items, _ = self.plan([place("mid", "B")])

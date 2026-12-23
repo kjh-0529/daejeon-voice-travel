@@ -23,7 +23,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sync"))
-from hours import clean, safe_hours, weekdays_only  # noqa: E402
+from hours import clean, safe_hours, split_breaks, weekdays_only  # noqa: E402
 from router import (MAX_WALK_ONLY_MIN, SPEED_RANGE_KMH, Router, describe_taxi,  # noqa: E402
                     metres, resolve, taxi_estimate, walk_min)
 
@@ -61,7 +61,8 @@ def load_featured(path=FEATURED):
 
 def load_places(conn, weekday, food=False):
     """All sights, or all restaurants, with coordinates; 'hours' is (open, close) in minutes, or
-    None if unreadable; 'check' is True unless they were read with certainty."""
+    None if unreadable; 'breaks' are closed spans within them; 'check' is True unless the hours were
+    read with certainty."""
     out, featured = [], load_featured()
     has_menu = conn.execute("SELECT 1 FROM pragma_table_info('place_hours') WHERE name = 'menu'").fetchone()
     for cid, ctype, title, lat, lon, o, c, closed, status, use, rest, menu in conn.execute(
@@ -83,6 +84,7 @@ def load_places(conn, weekday, food=False):
                     "closed": weekday in days, "days": days, "check": status != "ok",
                     "featured": any(f in title.replace(" ", "") for f in featured),
                     "stay": STAY_MIN.get(ctype, 60), "menu": menu,
+                    "breaks": [(to_min(a), to_min(b)) for a, b in split_breaks(use)[1]] if hours else [],
                     "raw": " / ".join(clean(t).replace("\n", " ") for t in (use, rest) if t)})
     return out
 
@@ -96,13 +98,26 @@ def day_router(conn, day, routers):
     return weekday, routers[kind]
 
 
+def open_during(p, begin, leave):
+    return first_start(p, begin, leave - begin) == begin and leave <= p["hours"][1]
+
+
+def first_start(p, t, stay):
+    """The first minute from t on at which a stay does not run into a break or start too early."""
+    t = max(t, p["hours"][0] if p["hours"] else 0)
+    for a, b in sorted(p["breaks"]):
+        if t < b and a < t + stay:
+            t = b
+    return t
+
+
 def food_near(food, at, begin=None, leave=None):
     """[(minutes on foot, restaurant)] within reach and not known to be closed: those with known
     hours first, then the nearest. TourAPI says nothing about how good they are."""
     found = []
     for p in food:
         walk = walk_min(metres(*at, *p["at"]))
-        fits = begin is None or not p["hours"] or p["hours"][0] <= begin and leave <= p["hours"][1]
+        fits = begin is None or not p["hours"] or open_during(p, begin, leave)
         if walk <= MAX_FOOD_WALK_MIN and fits and not p["closed"]:
             found.append((walk, p))
     return sorted(found, key=lambda f: (not f[1]["hours"], f[0], f[1]["id"]))
@@ -139,8 +154,8 @@ def best_visit(router, here, now, end, home, places, max_wait):
     beginning (plus penalty) from which you are still home by the end."""
     near = []
     for p in places:
-        opens, closes = p["hours"] or (0, 1440)
-        soonest = max(now + least_min(here, p["at"]), opens)
+        closes = p["hours"][1] if p["hours"] else 1440
+        soonest = first_start(p, now + least_min(here, p["at"]), p["stay"])
         if soonest + p["stay"] <= min(closes, end - least_min(p["at"], home)):
             near.append((soonest + penalty(p), p["id"], p))
     near.sort()
@@ -150,9 +165,9 @@ def best_visit(router, here, now, end, home, places, max_wait):
             trip = travel(router, here, p["at"])
             if not trip:
                 continue
-            opens, closes = p["hours"] or (0, 1440)
+            closes = p["hours"][1] if p["hours"] else 1440
             arrive = now + trip[0]
-            begin = max(arrive, opens)
+            begin = first_start(p, arrive, p["stay"])
             if begin - arrive <= max_wait and begin + p["stay"] <= min(closes, end):
                 found.append((begin + penalty(p), trip[0], pid, begin, p, trip))
         for _, _, _, begin, p, trip in sorted(found, key=lambda f: f[:3]):
@@ -219,7 +234,7 @@ def problems(router, items, start, end):
                 bad.append(f"{name}: travel time differs from the router")
             if it["begin"] < it["arrive"] or it["leave"] - it["begin"] != p["stay"]:
                 bad.append(f"{name}: visit is cut short")
-            if p["closed"] or (p["hours"] and not p["hours"][0] <= it["begin"] < it["leave"] <= p["hours"][1]):
+            if p["closed"] or (p["hours"] and not open_during(p, it["begin"], it["leave"])):
                 bad.append(f"{name}: outside its opening hours")
         elif it["kind"] == "return":
             trip = travel(router, it["from"], it["to"])

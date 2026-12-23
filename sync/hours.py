@@ -104,6 +104,20 @@ _MON_TO_FRI = re.compile(r"평일|[월화](?:요일)?\s*[~\-–]\s*금")
 _WEEKEND = re.compile(r"주말|토|일요일|매일|연중")
 
 
+# "평일 준비시간 15:00~17:00, 14:30~17:00": closed in between, usually kitchens.
+_BREAK = re.compile(r"(?:(?:평일|주말|매일)\s*)?(?:준비\s*시간|휴게\s*시간|브레이크\s*타임|break\s*time)\s*[:(]?\s*"
+                    + _RANGE.pattern + r"(?:\s*[,/]\s*" + _RANGE.pattern + ")*", re.I)
+_LAST_ORDER = re.compile(r"(?:점심|저녁)?\s*(?:마지막\s*주문|라스트\s*오더)")
+
+
+def split_breaks(usetime):
+    """(the text without its breaks, [(from, to)]). Breaks said to hold on some days count for all."""
+    text = clean(usetime)
+    breaks = [(_hhmm(h1, m1), _hhmm(h2, m2)) for found in _BREAK.finditer(text)
+              for h1, m1, h2, m2 in _RANGE.findall(found[0])]
+    return _BREAK.sub("", text), breaks
+
+
 def weekdays_only(usetime):
     """True when the hours are given for weekdays and nothing is said about the weekend."""
     t = clean(usetime)
@@ -115,12 +129,14 @@ def safe_hours(usetime, restdate):
     every season and on every listed day, or None. All time ranges must agree on a common
     span ("3월~10월 10:00~19:00, 11월~2월 10:00~18:00" → 10:00–18:00), a weekday closed only
     on some weeks counts as closed, and any closure tied to dates or seasons gives None.
-    Public holidays are ignored, so the result still needs a person's check."""
-    use, rest = clean(usetime), clean(restdate)
+    Breaks are left out (see split_breaks). Public holidays are ignored, so the result still needs a person's check."""
+    (use, breaks), rest = split_breaks(usetime), clean(restdate)
+    if any(not a or not b or b <= a for a, b in breaks):
+        return None
     if not rest or "오후" in use or re.search(r"\bPM\b", use, re.I):
         return None  # no word on closures, or a 12-hour clock
-    if re.search(r"휴게|점심|브레이크", use):
-        return None  # the common span would be the break itself (seen live: 숲체원 12:00-13:00)
+    if re.search(r"휴게|점심|브레이크|준비", _LAST_ORDER.sub("", use)):
+        return None  # a break in another wording; the common span would be the break itself
     closures = "\n".join(_CLOSURE_LINE.findall(use))
     for text in (rest, closures):
         if _DATED.search(_HOLIDAY.sub("", text)):

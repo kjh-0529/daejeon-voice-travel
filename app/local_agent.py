@@ -176,7 +176,8 @@ def say_date(day):
 def say_hours(p):
     if p["hours"][1] - p["hours"][0] >= 1440:
         return "하루 종일 열려 있어요"
-    return f"{clock(p['hours'][0])}부터 {clock(p['hours'][1])}까지 열어요"
+    breaks = " ".join(f"{clock(a)}부터 {clock(b)}까지는 준비시간이에요." for a, b in p["breaks"])
+    return f"{clock(p['hours'][0])}부터 {clock(p['hours'][1])}까지 열어요" + (f". {breaks[:-1]}" if breaks else "")
 
 
 def say_taxi(a, b):
@@ -303,13 +304,16 @@ class LocalAssistant:
         food = load_places(self.conn, WEEKDAYS[day.weekday()], food=True)
         dish, area = form.get("menu", ""), form.get("area", "")
         begin = next((t for word, t in MEALS.items() if word in question), None)
+        if day == self.today and begin is None:  # nothing that is about to close
+            now = self.now.hour * 60 + self.now.minute
+            food = [p for p in food if not p["hours"] or now + 60 <= p["hours"][1]]
         if dish:
             words = ("카페", "커피") if dish == "카페" else (squeeze(dish),)
             food = [p for p in food if any(w in squeeze(p["title"] + (p["menu"] or "")) for w in words)]
         if area and "near" not in form:
             address = dict(self.conn.execute("SELECT contentid, addr1 FROM places"))
             here = [p for p in food if area in (address[p["id"]] or "") and not p["closed"]
-                    and (begin is None or not p["hours"] or p["hours"][0] <= begin and begin + 60 <= p["hours"][1])]
+                    and (begin is None or not p["hours"] or itinerary.open_during(p, begin, begin + 60))]
             found = [(None, p) for p in sorted(here, key=lambda p: (not p["hours"], p["id"]))]
             where = f"{area}에서"
         else:

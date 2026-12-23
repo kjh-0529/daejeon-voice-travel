@@ -112,6 +112,17 @@ class TestLocal(unittest.TestCase):
         self.assertIn("없어요", ask("A 근처 초밥", near="A", menu="초밥"))
         self.assertIn("밤집은 12월 22일 화요일에 오후 5시부터", self.a.answer("밤집 영업시간", intent="place", query="밤집"))
 
+    def test_kitchen_break_is_said_and_late_question_skips_closed(self):
+        self.add_food("91", "국수집", "A", hours=(None, None))
+        self.a.conn.execute("UPDATE place_hours SET usetime_raw='- 11:00~22:00<br>- 준비시간 15:00~17:00', "
+                            "restdate_raw='매주 월요일' WHERE contentid='91'")
+        self.assertIn("오전 11시부터 오후 10시까지 열어요. 오후 3시부터 오후 5시까지는 준비시간이에요.",
+                      self.a.answer("국수집 몇 시까지 해", intent="place", query="국수집"))
+        ask = lambda: self.a.answer("A 근처 맛집", intent="food", near="A", menu="")
+        self.assertIn("국수집", ask())
+        self.a.fixed = datetime.datetime.combine(TODAY, datetime.time(21, 30))
+        self.assertNotIn("국수집", ask())
+
     def test_plan_names_restaurants_for_lunch_but_never_as_a_sight(self):
         self.add_food("91", "국수집", "A")
         text = self.a.answer("내일 A에서 출발해서 시립미술관 가는 코스", intent="plan", origin="A", must_visit=["시립미술관"],

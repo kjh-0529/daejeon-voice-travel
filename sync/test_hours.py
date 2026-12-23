@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
-from hours import clean, parse_hours, parse_restdate, parse_usetime, safe_hours, weekdays_only  # noqa: E402
+from hours import clean, parse_hours, parse_restdate, parse_usetime, safe_hours, split_breaks, weekdays_only  # noqa: E402
 
 
 class TestHours(unittest.TestCase):
@@ -70,9 +70,20 @@ class TestHours(unittest.TestCase):
                           ("09:00~18:00 / 동절기 휴장", "설날"), ("오후 1:00~5:00", "매주 월요일, 추석"),
                           ("09:00~12:00, 13:00~18:00", "추석"), ("18:00~02:00", "추석"),
                           ("주말 10:00~17:00", "추석"),
-                          ("09:00~18:00 휴게시간 12:00~13:00", "매달 첫째 월요일"),
-                          ("09:30~16:40 (휴게시간 11:20~13:20)", "추석")]:
+                          ("11:00~22:00 (15:00~17:00 준비시간)", "추석"),
+                          ("점심 11:00~14:00 / 저녁 17:00~21:00", "추석")]:
             self.assertIsNone(safe_hours(use, rest), (use, rest))
+
+    def test_breaks(self):  # all seen live
+        for use, want, breaks in [
+                ("- 11:00~22:00<br>- 준비시간 15:00~17:00", ("11:00", "22:00", "mon"), [("15:00", "17:00")]),
+                ("- 11:00~22:00<br>- 평일 준비 시간 14:30~17:00", ("11:00", "22:00", "mon"), [("14:30", "17:00")]),
+                ("[평일]<br>- 11:30~21:00<br>- 준비시간 15:00~17:00<br>- 점심 마지막 주문 14:00<br>- 저녁 마지막 주문 20:00"
+                 "<br>[주말]<br>- 11:30~20:00", ("11:30", "20:00", "mon"), [("15:00", "17:00")]),
+                ("09:30~16:40 (휴게시간 11:20~13:20)", ("09:30", "16:40", "mon"), [("11:20", "13:20")]),
+                ("11:30~21:20 (마지막 주문 20:20)", ("11:30", "21:20", "mon"), [])]:
+            self.assertEqual(safe_hours(use, "매주 월요일"), want, use)
+            self.assertEqual(split_breaks(use)[1], breaks, use)
 
     def test_weekdays_only(self):
         self.assertTrue(weekdays_only("월~금 09:00~18:00"))
