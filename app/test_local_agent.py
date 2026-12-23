@@ -54,6 +54,11 @@ class TestLocal(unittest.TestCase):
         self.assertEqual(la.tidy({"intent": "food", "near": "유성구", "area": "유성구", "menu": "맛집"}, "유성구 맛집"),
                          {"intent": "food", "menu": "", "area": "유성구"})
 
+    def test_a_day_is_no_place_to_visit(self):
+        q = "크리스마스에 대전역에서 출발해서 한밭수목원 들르는 하루 코스 짜줘"
+        form = {"intent": "plan", "origin": "대전역", "must_visit": ["크리스마스", "한밭수목원"]}
+        self.assertEqual(la.tidy(form, q)["must_visit"], ["한밭수목원"])
+
     def test_one_restaurant_is_a_place(self):
         self.assertEqual(la.tidy({"intent": "food", "near": "가마솥국밥", "menu": "가마솥국밥"}, "가마솥국밥 몇 시까지 해?"),
                          {"intent": "place", "query": "가마솥국밥"})
@@ -102,14 +107,14 @@ class TestLocal(unittest.TestCase):
         self.add_food("94", "먼집", "D")
         ask = lambda q, **form: self.a.answer(q, intent="food", **form)
         text = ask("시립미술관 근처 점심 맛집", near="시립미술관")
-        self.assertIn("대전 시립미술관에서 걸어갈 만한 곳 중에", text)  # the sight, not the noodle shop
-        self.assertIn("시립미술관 국수(걸어서 1분, 대표 메뉴 칼국수)가 있어요", text)
+        self.assertIn("대전 시립미술관에서 걸어갈 만한 거리에서", text)  # the sight, not the noodle shop
+        self.assertIn("시립미술관 국수(걸어서 1분, 대표 메뉴 칼국수). ", text)
         for other in ("쉬는집", "밤집", "먼집"):
             self.assertNotIn(other, text)
         self.assertIn("밤집", ask("시립미술관 근처 저녁 먹을 곳", near="시립미술관"))
         self.assertIn("먼집", ask("중구 맛집", area="중구"))
-        self.assertIn("칼국수를 파는 음식점은", ask("A 근처 칼국수", near="A", menu="칼국수"))
-        self.assertIn("없어요", ask("A 근처 초밥", near="A", menu="초밥"))
+        self.assertIn("칼국수를 파는 음식점 1곳을", ask("A 근처 칼국수", near="A", menu="칼국수"))
+        self.assertIn("찾지 못했어요", ask("A 근처 초밥", near="A", menu="초밥"))
         self.assertIn("밤집은 12월 22일 화요일에 오후 5시부터", self.a.answer("밤집 영업시간", intent="place", query="밤집"))
 
     def test_kitchen_break_is_said_and_late_question_skips_closed(self):

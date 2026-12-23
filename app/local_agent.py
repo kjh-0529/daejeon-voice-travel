@@ -76,6 +76,9 @@ LEFT_OUT = {"closed that day": "그날 쉬어서", "may be closed that day": "�
 
 # --- Reading the question -----------------------------------------------------------------
 
+_DAY_WORD = re.compile(r"크리스마스(?:이브)?|성탄절|오늘|내일|모레|주말|.요일")  # no place to visit
+
+
 def find_date(text, today):
     """The day a question is about, or None if it names none. Small models get weekdays wrong."""
     after = lambda n: today + datetime.timedelta(days=n)
@@ -140,7 +143,8 @@ def tidy(form, question):
         dish = "" if ANY_FOOD.search(out["menu"]) else re.sub(r"집$", "", out["menu"])
         out |= {"menu": dish}
     if out["intent"] == "plan":
-        must = [place(m) for m in form["must_visit"] if is_said(place(m)) and not ANY_FOOD.search(m) and m != "카페"]
+        must = [place(m) for m in form["must_visit"] if is_said(place(m)) and not ANY_FOOD.search(m)
+                and not _DAY_WORD.fullmatch(squeeze(m)) and m != "카페"]
         if "origin" not in out:  # the start sometimes ends up among the places to visit
             out |= {"origin": m for m in must if re.search(re.escape(squeeze(m)) + "(?:근처|주변)?에서", said)}
         out["must_visit"] = [m for m in must if m != out.get("origin")]
@@ -319,15 +323,17 @@ class LocalAssistant:
         else:
             lat, lon, name = resolve(self.conn, form.get("near", "대전역"))
             found = itinerary.food_near(food, (lat, lon), begin, begin and begin + 60)
-            where = f"{name}에서 걸어갈 만한 곳 중에"
+            where = f"{name}에서 걸어갈 만한 거리에서"
         assumed = "" if "near" in form or area else "위치를 말씀하지 않으셔서 대전역으로 잡았어요. "
         what = "카페" if dish == "카페" else f"{josa(dish, '을를')} 파는 음식점" if dish else "음식점"
         if not found:
-            return f"{assumed}{where} {say_date(day)}에 갈 만한 {josa(what, '은는')} 제 자료에 없어요."
+            return f"{assumed}{where} {josa(what, '은는')} {say_date(day)}에 갈 만한 곳을 찾지 못했어요."
         found = found[:MAX_FOOD]
-        order = "영업시간이 확인된 곳, 가까운 곳 순서로 골랐고, " if found[0][0] is not None else ""
-        return (f"{assumed}{where} {josa(what, '은는')} {josa(say_food(found), '이가')} 있어요. "
-                f"{order}맛 평가는 제 자료에 없어요. 영업시간은 가기 전에 확인해 주세요.")
+        order = "영업시간이 확인된 곳, 가까운 곳 순서예요. " if found[0][0] is not None else ""
+        # Short sentences: the first is spoken as soon as it is ready.
+        return (f"{assumed}{where} {what} {len(found)}곳을 골랐어요. "
+                + "".join(f"{say_food([f])}. " for f in found)
+                + f"{order}맛 평가는 제 자료에 없어요. 영업시간은 가기 전에 확인해 주세요.")
 
     def _place(self, form, day, question):
         weekday = WEEKDAYS[day.weekday()]
@@ -355,7 +361,8 @@ class LocalAssistant:
                 text = f"{josa(p['title'], '은는')} {say_date(day)}에 쉬어요."
             else:
                 text = f"{josa(p['title'], '은는')} {say_date(day)}에 {say_hours(p)}."
-            return text + (" 운영시간이 확실하지 않으니 가기 전에 확인해 주세요." if p["check"] else self._holiday(day))
+            unsure = " 운영시간이 확실하지 않으니 가기 전에 확인해 주세요." if p["check"] else ""
+            return text + (self._holiday(day) or unsure)
         is_open = [p for p in found if p["hours"] and not p["closed"]]
         if not is_open:
             return f"{say_date(day)}에 여는 곳을 찾지 못했어요. 다른 날짜로 물어봐 주세요."

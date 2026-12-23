@@ -29,30 +29,37 @@ EXAMPLES = ["대전시립미술관에서 대동벽화마을까지 어떻게 가?
 def build(listener, assistant, speaker):
     def hear(audio):
         """Fills in the question and empties the recorder for the next one."""
-        began = time.time()
+        began = time.time()  # the recording has just stopped
         text = listener.hear(audio) if audio else ""
         note = f"듣기 {time.time() - began:.1f}초" if text else "잘 못 들었어요. 버튼을 누르고 다시 말씀해 주세요."
-        return text, None, "", note
+        return text, None, "", note, began
 
-    def answer(question, note):
+    def answer(question, note, began):
+        """The last value starts speak(), and does nothing when it is unchanged."""
         if not question.strip():
-            return "", note
+            return "", note, gr.skip()
         try:
             text = assistant.ask(question)
         except requests.ConnectionError:
-            return "", "모델 서버가 꺼져 있어요. llama-server를 먼저 켜 주세요."
+            return "", "모델 서버가 꺼져 있어요. llama-server를 먼저 켜 주세요.", gr.skip()
         except (requests.RequestException, ValueError, KeyError) as e:
+            if getattr(getattr(e, "response", None), "status_code", None) == 503:
+                return "", "모델을 아직 불러오는 중이에요. 1분쯤 뒤에 다시 물어봐 주세요.", gr.skip()
             print(f"The model did not answer properly: {e!r}")
-            return "", "답을 만들지 못했어요. 잠시 뒤에 다시 물어봐 주세요."
-        print(f"Q: {question}\n{assistant.describe_stats()}")
-        return text, " · ".join(filter(None, (note, f"답 {assistant.stats['seconds']:.1f}초")))
+            return "", "답을 만들지 못했어요. 잠시 뒤에 다시 물어봐 주세요.", gr.skip()
+        print(f"Q: {question}\nA: {text}\n{assistant.describe_stats()}")
+        return text, " · ".join(filter(None, (note, f"답 {assistant.stats['seconds']:.1f}초"))), (text, began)
 
-    def speak(text):
+    def speak(answered, note):
         """One sentence after another; each is sent when the one before has finished playing."""
+        text, began = answered
         ends = 0
-        for sentence in speaker.say(text or ""):
+        for sentence in speaker.say(text):
             time.sleep(max(0, ends - time.time()))
-            yield speaker.rate, sentence
+            if not ends:
+                note += f" · 첫 소리까지 모두 {time.time() - began:.1f}초"
+                print(note)
+            yield (speaker.rate, sentence), note
             ends = time.time() + len(sentence) / speaker.rate + PAUSE_S
 
     with gr.Blocks(title="대전 여행 비서") as page:
@@ -63,15 +70,21 @@ def build(listener, assistant, speaker):
         reply = gr.Textbox(label="답변", lines=6, interactive=False)
         voice = gr.Audio(label="답변 듣기", autoplay=True, interactive=False)
         status = gr.Markdown()
+        asked = gr.State(0.0)  # when the recording stopped or the button was pressed
+        answered = gr.State(None)  # (answer, asked)
         gr.Examples(EXAMPLES, question, label="질문 예시")
 
-        heard = mic.stop_recording(hear, mic, [question, mic, reply, status])
-        answered = [heard.then(answer, [question, status], [reply, status], concurrency_id="answer")]
+        heard = mic.stop_recording(hear, mic, [question, mic, reply, status, asked])
+        chain = dict(fn=answer, inputs=[question, status, asked], outputs=[reply, status, answered],
+                     concurrency_id="answer")
+        heard.then(**chain)
         for typed in (ask.click, question.submit):
-            answered.append(typed(lambda: ("", ""), None, [reply, status]).then(
-                answer, [question, status], [reply, status], concurrency_id="answer"))
+            typed(lambda: ("", "", time.time()), None, [reply, status, asked]).then(**chain)
         # Speaking holds its place until the sound ends, so other visitors must not wait for it.
-        spoken = [a.success(speak, reply, voice, concurrency_limit=None) for a in answered]
+        # One event for all questions: with one for each, stopping the old speech could also stop the new.
+        # "multiple": right after an interruption the page still counts the old speech as running.
+        spoken = answered.change(speak, [answered, status], [voice, status], concurrency_limit=None,
+                                 trigger_mode="multiple")
         for new_question in (mic.start_recording, ask.click, question.submit):  # stop talking
             new_question(lambda: None, None, voice, cancels=spoken)
     return page
@@ -90,7 +103,9 @@ def main():
     conn = sqlite3.connect(args.db, check_same_thread=False)  # read only, one question at a time
     assistant = LocalAssistant(conn, args.url)
     day_router(conn, assistant.today, assistant.routers)  # so the first question does not wait for it
-    page = build(Listener(conn), assistant, Speaker())
+    speaker = Speaker()
+    list(speaker.say("안녕하세요."))  # the first sentence is slower
+    page = build(Listener(conn), assistant, speaker)
     page.launch(server_name="127.0.0.1", server_port=args.port)
 
 

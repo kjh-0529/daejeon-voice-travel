@@ -67,15 +67,15 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | STT Whisper small + TTS MeloTTS (decision 16) | C | Spoken question → spoken answer | 🔄 `app/stt.py`, `app/tts.py` work here; run on my PC pending |
 | Gradio push-to-talk page | C | Works in a browser | 🔄 `app/voice_app.py` passes a browser test here; run on my PC pending |
 | Restaurants: collection, lunch in the plan, "food near X" (decision 17) | C + Me | Real restaurants in the answers | 🔄 352 restaurants collected; answers use them. Found on real data: kitchen breaks ("준비시간 15:00~17:00") were read as the opening hours, so those restaurants were skipped at lunch. Fixed; rerun pending |
-| Start the AWS instance (g4dn if the GPU quota is approved, else c7i) after the budget alert | Me | App reachable | ⬜ |
+| Start the AWS instance (g4dn if the GPU quota is approved, else c7i) after the budget alert | Me | App reachable | ➡️ After the demo: the demo runs on my PC (decision 18) |
 
 ### Day 7 — Thu 12/24: demo
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| HTTPS for the phone microphone | Both | Voice question from a phone works | ⬜ |
-| Evaluate 10 questions; measure latency | Both | Evaluation table and latency numbers | ⬜ |
-| README: results, limits, how to run | C | English and Korean docs updated | ⬜ |
-| Demo rehearsal | Me | 3 scenarios succeed | ⬜ |
+| HTTPS for the phone microphone | Both | Voice question from a phone works | ➡️ After the demo |
+| Evaluate 10 questions; measure latency | Both | Evaluation table and latency numbers | 🔄 Table in `docs/demo.md`; the page now shows the time to first sound. To fill in on my PC |
+| README: results, limits, how to run | C | English and Korean docs updated | 🔄 How it works, limits, setup written; evaluation results to add |
+| Demo rehearsal | Me | 3 scenarios succeed | ⬜ Steps in `docs/demo.md` |
 
 **Cut to keep 12/24 (can return later):** live bus arrivals, weather, festivals, subway transfers, evaluation reduced from 20 to 10 questions.
 
