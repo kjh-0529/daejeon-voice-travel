@@ -74,13 +74,27 @@ def load_themes(path=THEMES):
     return themes
 
 
+def merged(spans):
+    """Overlapping spans as one: a break of 15~17 on weekdays and 16~17 on Sundays is 15~17."""
+    out = []
+    for a, b in sorted(spans):
+        if out and a <= out[-1][1]:
+            out[-1] = out[-1][0], max(b, out[-1][1])
+        else:
+            out.append((a, b))
+    return out
+
+
 def theme_places(theme, sights, food):
-    """What a themed day can choose from. Places listed by name count as featured, so they go first."""
+    """What a themed day can choose from. Places listed by name count as featured, so they go first.
+    A shop is taken for a name only if no sight has it: "계족산" is not "매봉식당 계족산본점"."""
     flat = lambda p: p["title"].replace(" ", "")
     names, out = theme["names"] or load_featured(), {}
     shops = [p | {"stay": SHOP_MIN} for p in food]
+    pool = lambda name: ([p for p in sights if name in flat(p)]
+                         or [p for p in shops if theme["names"] and name in flat(p)])
     for name in names:  # of several branches, one that is open and has the plainest name
-        if hits := [p for p in sights + shops if name in flat(p)]:
+        if hits := pool(name):
             p = min(hits, key=lambda p: (not p["hours"] or p["closed"], len(p["title"])))
             out[p["id"]] = p | {"featured": True}
     for p in shops:
@@ -114,7 +128,7 @@ def load_places(conn, weekday, food=False):
                     "closed": weekday in days, "days": days, "check": status != "ok",
                     "featured": any(f in title.replace(" ", "") for f in featured),
                     "stay": STAY_MIN.get(ctype, 60), "menu": menu,
-                    "breaks": [(to_min(a), to_min(b)) for a, b in split_breaks(use)[1]] if hours else [],
+                    "breaks": merged([(to_min(a), to_min(b)) for a, b in split_breaks(use)[1]]) if hours else [],
                     "raw": " / ".join(clean(t).replace("\n", " ") for t in (use, rest) if t)})
     return out
 

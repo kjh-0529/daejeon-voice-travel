@@ -165,6 +165,18 @@ class TestLocal(unittest.TestCase):
         text = self.a.answer("내일 11시에 A에서 출발하는 빵투어", intent="plan", origin="A", must_visit=["빵투어"], start_time="11:00")
         self.assertIn("A에서 오전 11시에 출발하는", text)
 
+    def test_shop_is_not_taken_for_a_sight(self):
+        self.add_food("91", "매봉식당 시립미술관본점", "A", hours=("08:00", "22:00"))
+        self.add_food("92", "식당 계족산본점", "A", hours=("08:00", "22:00"))
+        for names in (["시립미술관"], []):  # by name, and through featured.txt
+            self.a.themes = {"명소": {"said": ["명소"], "names": names, "words": []}}
+            text = self.a.describe_themes()
+            self.assertIn("대전 시립미술관", text)
+            self.assertNotIn("식당", text)
+
+    def test_overlapping_breaks_are_one(self):
+        self.assertEqual(la.itinerary.merged([(960, 1020), (900, 1020), (1080, 1100)]), [(900, 1020), (1080, 1100)])
+
     def test_theme_file(self):
         themes = la.itinerary.load_themes()
         self.assertIn("성심당", themes["빵투어"]["names"])

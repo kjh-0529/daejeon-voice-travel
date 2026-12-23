@@ -6,6 +6,7 @@
 
 # The first four were stops of the city's bakery bus tour ("빵시투어") in press reports; its route has
 # changed since, see daejeoncitytour.co.kr. The rest is a first draft from general knowledge.
+# On 2026-12-23 TourAPI had 하레하레 and 성심당 of these, and three more through the words below.
 [빵투어 | 빵집투어 | 빵지순례 | 빵순례]
 몽심
 슬로우브레드
