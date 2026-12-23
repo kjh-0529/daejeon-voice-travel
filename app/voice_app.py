@@ -31,7 +31,7 @@ def build(listener, assistant, speaker):
         """Fills in the question and empties the recorder for the next one."""
         began = time.time()  # the recording has just stopped
         text = listener.hear(audio) if audio else ""
-        note = f"듣기 {time.time() - began:.1f}초" if text else "잘 못 들었어요. 버튼을 누르고 다시 말씀해 주세요."
+        note = f"듣기 {time.time() - began:.1f}초" if text else "죄송해요, 잘 듣지 못했어요. 버튼을 누르고 한 번 더 말씀해 주시겠어요?"
         return text, None, "", note, began
 
     def answer(question, note, began):
@@ -41,12 +41,12 @@ def build(listener, assistant, speaker):
         try:
             text = assistant.ask(question)
         except requests.ConnectionError:
-            return "", "모델 서버가 꺼져 있어요. llama-server를 먼저 켜 주세요.", gr.skip()
+            return "", "죄송해요, 안내를 준비하고 있어요. (진행자: llama-server를 켜 주세요.)", gr.skip()
         except (requests.RequestException, ValueError, KeyError) as e:
             if getattr(getattr(e, "response", None), "status_code", None) == 503:
-                return "", "모델을 아직 불러오는 중이에요. 1분쯤 뒤에 다시 물어봐 주세요.", gr.skip()
+                return "", "안내를 준비하고 있어요. 1분쯤 뒤에 다시 물어봐 주시겠어요?", gr.skip()
             print(f"The model did not answer properly: {e!r}")
-            return "", "답을 만들지 못했어요. 잠시 뒤에 다시 물어봐 주세요.", gr.skip()
+            return "", "죄송해요, 답변을 준비하지 못했어요. 잠시 뒤에 다시 물어봐 주시겠어요?", gr.skip()
         print(f"Q: {question}\nA: {text}\n{assistant.describe_stats()}")
         return text, " · ".join(filter(None, (note, f"답 {assistant.stats['seconds']:.1f}초"))), (text, began)
 
@@ -63,11 +63,11 @@ def build(listener, assistant, speaker):
             ends = time.time() + len(sentence) / speaker.rate + PAUSE_S
 
     with gr.Blocks(title="대전 여행 비서") as page:
-        gr.Markdown("# 대전 여행 비서\n녹음 버튼을 누르고 말한 뒤 정지를 누르세요. 글로 물어봐도 돼요.")
+        gr.Markdown("# 대전 여행 비서\n대전 여행, 제가 도와드릴게요. 녹음 버튼을 누르고 말씀하신 뒤 정지를 눌러 주세요. 글로 물어보셔도 좋아요.")
         mic = gr.Audio(sources=["microphone"], type="filepath", label="말로 물어보기")
         question = gr.Textbox(label="질문", placeholder="잘못 들었으면 여기서 고쳐서 다시 물어보세요", lines=2)
         ask = gr.Button("물어보기", variant="primary")
-        reply = gr.Textbox(label="답변", lines=6, interactive=False)
+        reply = gr.Textbox(label="답변", lines=6, max_lines=30, interactive=False)
         voice = gr.Audio(label="답변 듣기", autoplay=True, interactive=False)
         status = gr.Markdown()
         asked = gr.State(0.0)  # when the recording stopped or the button was pressed

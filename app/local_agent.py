@@ -68,8 +68,12 @@ SCHEMA = {"anyOf": [  # one form per intent, so nothing needed is left out and n
     _form("place", ["query"], query=_TEXT, area=_TEXT),
     _form("other")]}
 
-HELP = ("저는 대전 안에서 길 찾기, 하루 코스 짜기, 관광지와 박물관의 운영시간, 근처 음식점을 도와드려요. "
-        "예를 들어, 내일 10시에 대전역에서 출발하는 하루 코스 짜 줘, 라고 말해 보세요.")
+# The tone is a guide's: polite, sorry once when something is missing, then what to try next. It never
+# claims to know what it does not, and asks no yes/no question, since it forgets the last question.
+HELP = ("저는 대전 여행을 도와드리는 가이드예요. 길 찾기, 하루 코스, 관광지 운영시간, 근처 음식점을 안내해 드릴 수 있어요. "
+        "예를 들어, 내일 10시에 대전역에서 출발하는 하루 코스 짜 줘, 라고 편하게 말씀해 주세요.")
+THANKS = "도움이 되셨다니 기뻐요. 즐거운 대전 여행 되세요."
+CHECK_FIRST = " 정확한 운영시간은 방문 전에 한 번 더 확인해 주시면 좋겠어요."
 LEFT_OUT = {"closed that day": "그날 쉬어서", "may be closed that day": "그날 쉴 수 있어서",
             "does not fit the time, or no route": "시간 안에 다녀오기 어려워서"}
 
@@ -158,6 +162,10 @@ def tidy(form, question):
 
 # --- Speaking Korean ----------------------------------------------------------------------
 
+def one_per_line(text):
+    return re.sub(r"(?<=[.?!])\s+", "\n", text.strip())
+
+
 def josa(word, pair):
     """The word with the right particle: josa('대전역', '은는') → '대전역은'. '로' also works."""
     last = re.sub(r"\([^)]*\)|[^가-힣]", "", word)[-1:]
@@ -206,11 +214,11 @@ def say_legs(router, legs):
         elif leg[0] == "ride":
             at, to = stop_name(router, leg[2]), stop_name(router, leg[3])
             place = f"{walk}분 걸어서 {at}에서" if walk else "같은 정류장에서" if out else f"{at}에서"
-            out.append(f"{place} {josa(line_name(router, leg[1]), '을를')} 타고 {to}에서 내리세요.")
+            out.append(f"{place} {josa(line_name(router, leg[1]), '을를')} 타시고 {to}에서 내리세요.")
             walk = 0
     for i in range(1, len(out)):
         out[i] = "그다음 " + out[i]
-    return " ".join(out + ([f"거기서 {walk}분 걸으면 도착해요."] if walk else []))
+    return " ".join(out + ([f"거기서 {walk}분 걸으시면 도착해요."] if walk else []))
 
 
 def say_trip(router, total, legs):
@@ -268,7 +276,7 @@ class LocalAssistant:
             find_date(question, self.today)
         except ValueError:  # such as 2월 30일
             self.stats = {"form": None, "understand": 0, "seconds": time.time() - began}
-            return "말씀하신 날짜는 달력에 없어요. 날짜를 다시 말씀해 주세요."
+            return one_per_line("말씀하신 날짜는 달력에서 찾기 어려워요. 날짜를 한 번 더 말씀해 주시겠어요?")
         form = self.understand(question)
         self.stats = {"form": form, "understand": time.time() - began}
         day = form.get("date", self.today)
@@ -276,25 +284,26 @@ class LocalAssistant:
             answer = getattr(self, "_" + form["intent"])(form, day, question)
         except ValueError as e:
             name = re.search(r"matches '(.*)'", str(e))
-            answer = (f"제가 가진 대전 자료에서 {josa(name[1], '을를')} 찾지 못했어요. 이름을 다시 확인해 주세요."
-                      if name else "그 조건으로는 답을 만들지 못했어요. 날짜나 시간을 바꿔서 다시 말씀해 주세요.")
+            answer = (f"죄송해요, {josa(name[1], '을를')} 찾지 못했어요. 대전에 있는 곳이라면 이름을 한 번 더 말씀해 주시겠어요?"
+                      if name else "죄송해요, 말씀하신 조건으로는 안내해 드리기 어려워요. "
+                                   "날짜나 시간을 바꿔서 말씀해 주시면 다시 찾아볼게요.")
             self.stats["error"] = str(e)
         self.stats["seconds"] = time.time() - began
-        return answer
+        return one_per_line(answer)
 
     def _other(self, form, day, question):
-        return HELP
+        return THANKS if re.search("고마|고맙|감사", question) else HELP
 
     def _route(self, form, day, question):
         start = form.get("origin", "대전역")
         a, b = resolve(self.conn, start), resolve(self.conn, form["destination"])
         _, router = day_router(self.conn, day, self.routers)
         total, legs = router.route(a[:2], b[:2])
-        assumed = "" if "origin" in form else "출발지를 말씀하지 않으셔서 대전역으로 잡았어요. "
+        assumed = "" if "origin" in form else "출발지를 따로 말씀하지 않으셔서 대전역에서 출발하는 길로 안내해 드릴게요. "
         trip = f"{a[2]}에서 {b[2]}까지 "
         if all(l[0] == "walk" for l in legs):
             if total > MAX_WALK_ONLY_MIN:
-                text = f"{trip}가는 대중교통은 찾지 못했어요."
+                text = f"죄송해요, {trip}가는 대중교통은 찾지 못했어요."
             else:
                 text = f"{trip}걸어서 약 {max(1, round(total))}분 걸려요."
         else:
@@ -324,16 +333,17 @@ class LocalAssistant:
             lat, lon, name = resolve(self.conn, form.get("near", "대전역"))
             found = itinerary.food_near(food, (lat, lon), begin, begin and begin + 60)
             where = f"{name}에서 걸어갈 만한 거리에서"
-        assumed = "" if "near" in form or area else "위치를 말씀하지 않으셔서 대전역으로 잡았어요. "
+        assumed = "" if "near" in form or area else "위치를 따로 말씀하지 않으셔서 대전역 근처로 안내해 드릴게요. "
         what = "카페" if dish == "카페" else f"{josa(dish, '을를')} 파는 음식점" if dish else "음식점"
         if not found:
-            return f"{assumed}{where} {josa(what, '은는')} {say_date(day)}에 갈 만한 곳을 찾지 못했어요."
+            return (f"{assumed}죄송해요, {where} {josa(what, '은는')} {say_date(day)}에 갈 만한 곳을 찾지 못했어요. "
+                    "다른 동네나 메뉴를 말씀해 주시면 다시 찾아볼게요.")
         found = found[:MAX_FOOD]
-        order = "영업시간이 확인된 곳, 가까운 곳 순서예요. " if found[0][0] is not None else ""
+        order = "영업시간이 확인된 곳, 가까운 곳 순서로 안내해 드렸어요. " if found[0][0] is not None else ""
         # Short sentences: the first is spoken as soon as it is ready.
-        return (f"{assumed}{where} {what} {len(found)}곳을 골랐어요. "
+        return (f"{assumed}{where} {what} {len(found)}곳을 골라 봤어요. "
                 + "".join(f"{say_food([f])}. " for f in found)
-                + f"{order}맛 평가는 제 자료에 없어요. 영업시간은 가기 전에 확인해 주세요.")
+                + f"{order}맛에 대한 평가와 영업시간은 방문 전에 한 번 확인해 보시면 좋겠어요.")
 
     def _place(self, form, day, question):
         weekday = WEEKDAYS[day.weekday()]
@@ -349,30 +359,30 @@ class LocalAssistant:
                      and area in (address[p["id"]] or "")]
         if not found:
             what = " ".join(filter(None, (area, query)))
-            return (f"제가 가진 대전 자료에 {josa(what, '은는')} 없어요. "
-                    "저는 한국관광공사에 등록된 관광지, 문화시설, 음식점만 알고 있어요.")
+            return (f"죄송해요, {josa(what, '은는')} 아직 안내해 드리기 어려워요. "
+                    "지금은 한국관광공사에 등록된 관광지, 문화시설, 음식점을 안내해 드리고 있어요. "
+                    "다른 이름이 있다면 그 이름으로 한 번 더 말씀해 주시겠어요?")
         # The place itself before others that only contain its name; then well-known, then short names.
         found.sort(key=lambda p: (squeeze(p["title"]) != squeeze(query), not p["featured"], len(p["title"])))
         if len(found) == 1 or squeeze(found[0]["title"]) == squeeze(query):
             p = found[0]
             if not p["hours"]:
-                return f"{p['title']}의 운영시간은 제 자료로는 알 수 없어요. 가기 전에 확인해 주세요."
+                return f"{p['title']}의 운영시간은 확인이 필요하겠어요. 방문 전에 전화나 홈페이지로 확인해 보시길 권해 드려요."
             if p["closed"]:
-                text = f"{josa(p['title'], '은는')} {say_date(day)}에 쉬어요."
+                text = f"{josa(p['title'], '은는')} {say_date(day)}에 쉬어요. 다른 날짜를 말씀해 주시면 다시 확인해 드릴게요."
             else:
                 text = f"{josa(p['title'], '은는')} {say_date(day)}에 {say_hours(p)}."
-            unsure = " 운영시간이 확실하지 않으니 가기 전에 확인해 주세요." if p["check"] else ""
-            return text + (self._holiday(day) or unsure)
+            return text + (self._holiday(day) or (CHECK_FIRST if p["check"] else ""))
         is_open = [p for p in found if p["hours"] and not p["closed"]]
         if not is_open:
-            return f"{say_date(day)}에 여는 곳을 찾지 못했어요. 다른 날짜로 물어봐 주세요."
+            return f"죄송해요, {say_date(day)}에 여는 곳은 찾지 못했어요. 다른 날짜를 말씀해 주시면 다시 찾아볼게요."
         names = ", ".join(p["title"] for p in is_open[:MAX_LISTED])
         text = (f"{say_date(day)}에 여는 곳은 {names}, 이렇게 {len(is_open)}곳이에요." if len(is_open) <= MAX_LISTED
                 else f"{say_date(day)}에 여는 곳은 모두 {len(is_open)}곳이고, {names} 등이 있어요.")
         return text + self._holiday(day)
 
     def _holiday(self, day):
-        return " 공휴일이라 운영시간이 다를 수 있으니 가기 전에 확인해 주세요." if (day.month, day.day) in FIXED_HOLIDAYS else ""
+        return " 이날은 공휴일이라 운영시간이 다를 수 있어요. 방문 전에 한 번 확인해 주시면 좋겠어요." if (day.month, day.day) in FIXED_HOLIDAYS else ""
 
     def _plan(self, form, day, question):
         weekday, router = day_router(self.conn, day, self.routers)
@@ -381,7 +391,8 @@ class LocalAssistant:
         start = to_min(form["start_time"]) if "start_time" in form else default_start(day, self.now)
         end = to_min(form.get("end_time", "18:00"))
         if start >= end and "start_time" not in form:
-            return f"오늘은 {clock(end)}까지 둘러볼 시간이 없어요. 내일 코스로 물어보시거나 끝나는 시각을 말씀해 주세요."
+            return (f"오늘은 {clock(end)}까지 둘러보실 시간이 조금 부족해요. "
+                    "내일 코스로 물어봐 주시거나 끝나는 시각을 함께 말씀해 주시면 알맞게 짜 드릴게요.")
         food = load_places(self.conn, weekday, food=True)
         is_sight = lambda m: any(squeeze(m) in squeeze(p["title"]) for p in places)
         must = [itinerary.find_place(places if is_sight(m) else food, m) for m in form["must_visit"]]
@@ -391,27 +402,29 @@ class LocalAssistant:
         if bad:
             raise ValueError("the plan failed its own check: " + "; ".join(bad))
         if not items:
-            return f"{say_date(day)} {clock(start)}부터 {clock(end)} 사이에는 다녀올 만한 곳을 찾지 못했어요."
-        out = [f"{say_date(day)}, {name}에서 {clock(start)}에 출발하는 코스예요."]
+            return (f"죄송해요, {say_date(day)} {clock(start)}부터 {clock(end)} 사이에는 다녀오실 만한 곳을 찾지 못했어요. "
+                    "시간을 조금 더 넉넉히 말씀해 주시면 다시 찾아볼게요.")
+        out = [f"{say_date(day)}, {name}에서 {clock(start)}에 출발하는 코스를 안내해 드릴게요."]
         for it in items:
             if it["kind"] == "lunch":
                 near = itinerary.food_near(food, it["at"], it["begin"], it["leave"])[:2]
                 out.append(f"{clock(it['begin'])}부터 {clock(it['leave'])}까지 근처에서 점심을 드세요."
-                           + (f" 가까운 음식점으로 {josa(say_food(near), '을를')} 추천해요." if near else ""))
+                           + (f" 가까운 음식점으로 {josa(say_food(near), '을를')} 추천해 드려요." if near else ""))
             elif it["kind"] == "visit":
                 out.append(f"{say_trip(router, it['total'], it['legs'])} 이동해서 {clock(it['begin'])}부터 "
                            f"{clock(it['leave'])}까지 {josa(it['place']['title'], '을를')} 둘러보세요.")
             else:
                 out.append(f"{say_trip(router, it['total'], it['legs'])} 이동하면 "
                            f"{clock(it['arrive'])}에 {josa(name, '로')} 돌아와요.")
-        out += [f"{josa(p['title'], '은는')} {LEFT_OUT[why]} 뺐어요." for p, why in left_out]
+        out += [f"아쉽지만 {josa(p['title'], '은는')} {LEFT_OUT[why]} 이번 코스에 넣지 못했어요." for p, why in left_out]
         unsure = [it["place"]["title"] for it in items if it["kind"] == "visit" and it["place"]["check"]]
         if unsure:
-            out.append(f"{josa(', '.join(unsure), '은는')} 운영시간이 확실하지 않으니 가기 전에 확인해 주세요.")
+            out.append(f"{josa(', '.join(unsure), '은는')} 방문 전에 운영시간을 한 번 더 확인해 주시면 좋겠어요.")
         missing = [w for k, w in (("origin", "출발지"), ("date", "날짜"), ("start_time", "출발 시각"),
                                   ("end_time", "도착 시각")) if k not in form]
         if missing:
-            out.append(f"{josa(', '.join(missing), '은는')} 말씀하지 않으셔서 제가 정했어요.")
+            out.append(f"{josa(', '.join(missing), '은는')} 따로 말씀하지 않으셔서 제가 정했어요. "
+                       "원하시는 대로 질문에 함께 말씀해 주시면 다시 짜 드릴게요.")
         return " ".join(out) + self._holiday(day)
 
     def describe_stats(self):
