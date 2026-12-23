@@ -103,13 +103,21 @@ class TestRouter(unittest.TestCase):
         total, legs = r.route(STOPS["A"], STOPS["C"])
         self.assertEqual([r.route_info[l[1]][0] for l in legs if l[0] == "ride"], ["Line 1"])
         self.assertIn("subway Line 1", r.describe(total, legs))
-        self.assertAlmostEqual(total, 5 + 3 + 4.5, places=3)  # wait + penalty + 4 min + 30 s dwell
+        self.assertAlmostEqual(total, 5 + 3 + 4, places=3)  # wait + penalty + 4 min
+        # B → D is one bus ride; A → D with need_subway must ride the train and then change
+        _, legs = r.route(STOPS["B"], STOPS["D"])
+        self.assertNotIn("Line 1", [r.route_info[l[1]][0] for l in legs if l[0] == "ride"])
+        _, legs = r.route(STOPS["A"], STOPS["D"], need_subway=True)
+        rides = [r.route_info[l[1]][0] for l in legs if l[0] == "ride"]
+        self.assertIn("Line 1", rides)
+        self.assertGreater(len(rides), 1)
+        self.assertEqual(self.r.route(STOPS["A"], STOPS["D"], need_subway=True), (None, None))
 
     def test_subway_station_without_position_does_not_cut_line(self):
         conn = network()
         from subway_sync import SCHEMA as SUBWAY
         conn.executescript(SUBWAY)
-        # 102 has no position: the train still runs 101 → 103 in 2 + 2 min plus two dwells.
+        # 102 has no position: the train still runs 101 → 103 in 2 + 2 min.
         conn.execute("INSERT INTO subway_stations VALUES (101,'가',?,?,1)", STOPS["A"])
         conn.execute("INSERT INTO subway_stations VALUES (102,'나',NULL,NULL,0)")
         conn.execute("INSERT INTO subway_stations VALUES (103,'다',?,?,1)", STOPS["C"])
@@ -118,7 +126,10 @@ class TestRouter(unittest.TestCase):
         r = router.Router(conn)
         total, legs = r.route(STOPS["A"], STOPS["C"])
         self.assertEqual([r.route_info[l[1]][0] for l in legs if l[0] == "ride"], ["Line 1"])
-        self.assertAlmostEqual(total, 5 + 3 + 5, places=3)
+        self.assertAlmostEqual(total, 5 + 3 + 4, places=3)
+
+    def test_short_taxi_costs_at_least_the_base_fare(self):
+        self.assertEqual(router.taxi_estimate(STOPS["A"], (LAT, LON + DLON / 10))["fare_low"], 4800)
 
     def test_far_end_widens_access(self):
         # 1 km north of D: no stop within 700 m, so the search widens to 1,500 m.

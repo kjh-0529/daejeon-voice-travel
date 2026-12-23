@@ -5,7 +5,7 @@ The assistant searches this file instead of calling the API, because the API all
 
 Usage (from the repository root):
     python sync/tourapi_sync.py --list-regions        # check Daejeon's region code first
-    python sync/tourapi_sync.py                       # attractions (12) and cultural sites (14)
+    python sync/tourapi_sync.py                       # attractions (12), cultural sites (14), food (39)
     python sync/tourapi_sync.py --types 12 --region 30 --db data/places.db
 
 The service key is read from DATA_GO_KR_KEY in the git-ignored .env file. Use the
@@ -173,7 +173,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     # 30 = Daejeon, confirmed with --list-regions on 2026-12-21.
     ap.add_argument("--region", default="30", help="legal-dong province code (lDongRegnCd)")
-    ap.add_argument("--types", type=int, nargs="+", default=[12, 14],
+    ap.add_argument("--types", type=int, nargs="+", default=[12, 14, 39],
                     help="contentTypeId: 12 attraction, 14 cultural site, 15 festival, 39 food")
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--list-regions", action="store_true", help="print province codes and exit")

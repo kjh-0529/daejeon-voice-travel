@@ -20,6 +20,7 @@ import heapq
 import math
 import sqlite3
 import statistics
+import sys
 from collections import defaultdict
 
 WALK_KMH = 4.5
@@ -33,7 +34,6 @@ WALK_WEIGHT = 1.5         # a walking minute counts 1.5x when choosing (shown as
 TRANSFER_PENALTY_MIN = 3  # discourages needless changes
 DEFAULT_KMH = 18          # used when a route's RUN_TM gives an implausible speed
 SUBWAY_HEADWAY_MIN = 10   # Line 1 runs every 5-10 min; off-peak value, so waits are not optimistic
-SUBWAY_DWELL_S = 30       # stop at each station, on top of the travel time between them
 SPEED_RANGE_KMH = (8, 40)
 
 # Taxi estimate. Fares: Daejeon medium taxi from 2026-11-01 as reported by Ajou News
@@ -119,7 +119,9 @@ class Router:
                     step = 1 if seq[i + 1] > no else -1
                     hops = [secs.get((k, k + step)) for k in range(no, seq[i + 1], step)]
                     if None not in hops:
-                        minutes = (sum(hops) + SUBWAY_DWELL_S * len(hops)) / 60
+                        # Station stops are already inside these times: the API gives 판암 → 정부청사
+                        # 21.8 min, and press reports at the 2006 opening said 21 min.
+                        minutes = sum(hops) / 60
                         self.edges[here].append((("R", cd, i + 1), minutes, "ride", cd))
 
     def _grid(self):
@@ -151,35 +153,43 @@ class Router:
                 if other != sid:
                     self.edges[("S", sid)].append((("S", other), walk_min(m), "walk", None))
 
-    def route(self, start, end):
-        """start and end are (lat, lon). Returns (total_minutes, legs) or None."""
-        heap, best, prev = [(0.0, ("START",))], {("START",): 0.0}, {}
+    def route(self, start, end, need_subway=False):
+        """start and end are (lat, lon). Returns (total_minutes, legs); the weighted cost that
+        chose it is left in self.last_cost. need_subway keeps only trips that ride the subway
+        somewhere (buses allowed too) and returns (None, None) if there is none."""
+        first = (("START",), not need_subway)  # state: (node, subway requirement met)
+        heap, best, prev = [(0.0, first)], {first: 0.0}, {}
         start_links = [(("S", sid), walk_min(m), "walk", None) for sid, m in self.access(*start)]
         end_links = dict(self.access(*end))
-        direct = walk_min(metres(*start, *end))
-        best_cost, legs = direct * WALK_WEIGHT, [("walk", None, None, None, direct)]
+        best_cost, legs = math.inf, None
+        if not need_subway:
+            direct = walk_min(metres(*start, *end))
+            best_cost, legs = direct * WALK_WEIGHT, [("walk", None, None, None, direct)]
         while heap:
-            t, node = heapq.heappop(heap)  # t is the weighted cost, not the shown time
-            if t > best.get(node, math.inf) or t >= best_cost:
+            t, state = heapq.heappop(heap)  # t is the weighted cost, not the shown time
+            if t > best.get(state, math.inf) or t >= best_cost:
                 continue
-            if node[0] == "S" and node[1] in end_links:
+            node, met = state
+            if met and node[0] == "S" and node[1] in end_links:
                 cost = t + walk_min(end_links[node[1]]) * WALK_WEIGHT
                 if cost < best_cost:
-                    best_cost, legs = cost, self._legs(prev, node, end_links[node[1]])
+                    best_cost, legs = cost, self._legs(prev, state, end_links[node[1]])
             nexts = start_links if node == ("START",) else self.edges.get(node, [])
             for nxt, w, kind, cd in nexts:
+                new = (nxt, met or (kind == "ride" and cd.startswith("M1")))
                 nt = t + (w * WALK_WEIGHT if kind == "walk" else w)
-                if nt < best.get(nxt, math.inf):
-                    best[nxt], prev[nxt] = nt, (node, kind, cd, w)
-                    heapq.heappush(heap, (nt, nxt))
-        return sum(l[4] for l in legs), legs  # real minutes (wait legs still hold the penalty)
+                if nt < best.get(new, math.inf):
+                    best[new], prev[new] = nt, (state, kind, cd, w)
+                    heapq.heappush(heap, (nt, new))
+        self.last_cost = best_cost
+        return (sum(l[4] for l in legs) if legs else None), legs  # real minutes (waits hold the penalty)
 
-    def _legs(self, prev, node, last_walk_m):
-        steps = []
-        while node in prev:
-            p, kind, cd, w = prev[node]
-            steps.append((kind, cd, p, node, w))
-            node = p
+    def _legs(self, prev, state, last_walk_m):
+        node, steps = state[0], []
+        while state in prev:
+            p, kind, cd, w = prev[state]
+            steps.append((kind, cd, p[0], state[0], w))
+            state = p
         steps.reverse()
         legs = []
         for kind, cd, a, b, w in steps:
@@ -202,6 +212,10 @@ class Router:
             legs.append(("walk", None, node, None, walk_min(last_walk_m)))
         return legs
 
+    def shown_minutes(self, total, legs):
+        """Real minutes: the total without the transfer penalties."""
+        return total - TRANSFER_PENALTY_MIN * sum(1 for l in legs if l[0] == "wait")
+
     def describe(self, total, legs):
         name = lambda n: self.stops[n[1]][0] if n and n[0] == "S" else (
             self.stops[self._sid(n)][0] if n and n[0] == "R" else "")
@@ -221,8 +235,7 @@ class Router:
                 no = self.route_info[leg[1]][0]
                 what = "subway" if leg[1].startswith("M1") else "bus"
                 lines.append(f"{what} {no}: {name(leg[2])} → {name(leg[3])}, {leg[5]} stops, ~{leg[4]:.0f} min")
-        shown = total - TRANSFER_PENALTY_MIN * sum(1 for l in legs if l[0] == "wait")
-        return f"Estimated {shown:.0f} min (estimate: headways and average speeds, not a timetable)\n  " \
+        return f"Estimated {self.shown_minutes(total, legs):.0f} min (estimate: headways and average speeds, not a timetable)\n  " \
             + "\n  ".join(lines)
 
     def _sid(self, rnode):
@@ -244,35 +257,48 @@ def taxi_estimate(start, end):
     minutes = road_m / 1000 / CAR_KMH * 60
     fare = taxi_fare(road_m * (1 - SLOW_SHARE), minutes * 60 * SLOW_SHARE)
     low, high = (round(fare * f, -2) for f in (0.9, 1.15))
-    return {"km": road_m / 1000, "minutes": minutes, "fare_low": int(low), "fare_high": int(high)}
+    return {"km": road_m / 1000, "minutes": minutes, "fare_low": max(int(low), TAXI_BASE_WON), "fare_high": int(high)}
 
 
 def describe_taxi(t):
     return (f"Taxi or car: about {t['km']:.1f} km, ~{t['minutes']:.0f} min, "
-            f"about {t['fare_low']:,}–{t['fare_high']:,} won by taxi "
+            f"about {t['fare_low']:,}~{t['fare_high']:,} won by taxi "
             f"(estimate: daytime fare, no live traffic; night surcharge not included)")
 
 
 def resolve(conn, text):
-    """'36.35,127.38' or a place title from the places table."""
+    """'36.35,127.38', a subway station ('대전역'), a place title, or an exact bus stop name."""
     try:
         lat, lon = (float(x) for x in text.split(","))
         return lat, lon, text
     except ValueError:
-        row = conn.execute("SELECT lat, lon, title FROM places WHERE title LIKE ? "
-                           "ORDER BY LENGTH(title) LIMIT 1", (f"%{text}%",)).fetchone()
+        row = None
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='subway_stations'").fetchone():
+            row = conn.execute("SELECT lat, lon, name || '역' FROM subway_stations "
+                               "WHERE name || '역' = ? AND lat IS NOT NULL", (text,)).fetchone()
+        # Restaurants (type 39) come last: their names often contain a district or a sight.
+        by_title = ("SELECT lat, lon, title FROM places WHERE REPLACE(title, ' ', '') LIKE ? "
+                    "AND lat IS NOT NULL AND (contenttypeid = 39) = ? ORDER BY LENGTH(title) LIMIT 1")
+        like = f"%{text.replace(' ', '')}%"
+        row = row or conn.execute(by_title, (like, False)).fetchone()
+        row = row or conn.execute("SELECT lat, lon, name FROM bus_route_stops WHERE name = ? LIMIT 1",
+                                  (text,)).fetchone()
+        row = row or conn.execute(by_title, (like, True)).fetchone()
         if not row:
-            raise SystemExit(f"No place matches '{text}'")
+            raise ValueError(f"No place, station or bus stop matches '{text}'")
         return row
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")  # Windows pipes use cp949, which lacks some characters
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--from", dest="src")
     ap.add_argument("--to", dest="dst")
     ap.add_argument("--day", choices=["weekday", "sat", "sun"], default="weekday")
     ap.add_argument("--stats", action="store_true")
+    ap.add_argument("--compare", action="store_true",
+                    help="also show the best route that rides the subway, and both choice scores")
     args = ap.parse_args()
     conn = sqlite3.connect(args.db)
     r = Router(conn, args.day)
@@ -284,10 +310,20 @@ def main():
         print(f"Stops: {len(r.stops)}; graph nodes: {len(r.edges)}; "
               f"edges: {sum(len(e) for e in r.edges.values())}")
         return
-    a, b = resolve(conn, args.src), resolve(conn, args.dst)
+    try:
+        a, b = resolve(conn, args.src), resolve(conn, args.dst)
+    except ValueError as e:
+        sys.exit(str(e))
     total, legs = r.route(a[:2], b[:2])
     print(f"{a[2]} → {b[2]}")
     print(r.describe(total, legs))
+    if args.compare:
+        chosen = r.last_cost
+        s_total, s_legs = r.route(a[:2], b[:2], need_subway=True)
+        print(f"\n[compare] choice score of the route above: {chosen:.1f} "
+              f"(walking x{WALK_WEIGHT}, +{TRANSFER_PENALTY_MIN} per boarding)")
+        print(f"[compare] best route using the subway, score {r.last_cost:.1f}:")
+        print(r.describe(s_total, s_legs) if s_legs else "none")
     print(describe_taxi(taxi_estimate(a[:2], b[:2])))
 
 

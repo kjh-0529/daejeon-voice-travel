@@ -1,0 +1,30 @@
+# Places worth a visitor's day; the itinerary prefers them. One per line, matched inside the
+# TourAPI title with spaces ignored. A first draft from general knowledge: edit freely.
+국립중앙과학관
+한밭수목원
+대전시립미술관
+이응노미술관
+한빛탑
+대전엑스포아쿠아리움
+대전아쿠아리움
+천연기념물센터
+지질박물관
+화폐박물관
+대전시민천문대
+대전시립박물관
+대전선사박물관
+대전근현대사전시관
+테미오래
+헤레디움
+소제동
+대동벽화마을
+대전문학관
+동춘당
+우암사적공원
+뿌리공원
+장태산자연휴양림
+상소동산림욕장
+대청호자연생태관
+국립대전현충원
+계족산
+유성온천

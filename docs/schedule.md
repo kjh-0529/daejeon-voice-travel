@@ -54,35 +54,36 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | Task | Owner | Done when | Status |
 |---|---|---|---|
 | Shortest path with transfers (bus + walk), travel-time estimate labelled as an estimate | C | Route and time for A→B | 🔄 Draft in `app/router.py`; waiting for a run on real data |
-| Compare 5 familiar trips with a map app | Me | Error table | 🔄 3 of 5: art museum → Daedong mural village 47 vs 47–48 min (maps use the subway); Namganjeongsa → literature museum 29 vs 24/43; CNU museum → Sangso forest failed (no stop within 700 m), fixed by widening to 1,500 m, re-run after fixes: CNU museum → Sangso forest 112 vs 107–120 min with the same buses and transfer stop; art museum → mural village 66 vs 47–48 (maps use the subway); Namganjeongsa → literature museum 30 vs 24/43 with Kakao's buses and transfer stop (105 → 605 at Gayang crossroads) |
-| Day-trip itinerary: pick places, order visits, respect opening hours (`ok` rows only, others flagged) | C | One itinerary from a start point and time | ⬜ |
+| Compare 5 familiar trips with a map app | Me | Error table | 🔄 3 of 5: art museum → Daedong mural village 47 vs 47–48 min (maps use the subway); Namganjeongsa → literature museum 29 vs 24/43; CNU museum → Sangso forest failed (no stop within 700 m), fixed by widening to 1,500 m, re-run after fixes: CNU museum → Sangso forest 112 vs 107–120 min with the same buses and transfer stop; art museum → mural village 60 vs 47–48 with the maps' bus 618 and subway 정부청사 → 대동 (ours then takes bus 605 where the maps walk); Namganjeongsa → literature museum 30 vs 24/43 with Kakao's buses and transfer stop (105 → 605 at Gayang crossroads) |
+| Day-trip itinerary: pick places, order visits, respect opening hours (`ok` rows only, others flagged) | C | One itinerary from a start point and time | 🔄 `app/itinerary.py` drafted by Claude: nearest first by visit start, lunch, `--must` places, self-check of all times. First real run chained four squares and parks around the station; 24 h places now count as 40 min further, and the trip back must fit the end time. Re-run: four spread-out places, back at 17:57. Uncertain hours now give their common span, marked to check (`--list-hours`). Reviewed 78: 47 read, one wrong (숲체원, its lunch break taken as opening hours), fixed. `app/featured.txt` (28 places, first draft) is now preferred and libraries and culture centres are not suggested; Re-run: modern history hall → Temiorae → aquarium → Bomunsan lookout, back at 17:57; my edit of the list pending |
 | Taxi option: road distance, car time and fare estimate (fares as reported for 2026-11-01; official notice not yet checked) | C | Shown with every route | 🔄 Added to `app/router.py`; tests pass |
-| Subway: adjacent-station times from `getTimeDist01` | C | Line 1 in the router | 🔄 Raised from stretch (map apps use it); parameters `strstnno`/`endstnno` confirmed; `sync/subway_sync.py` + router support drafted, tests pass. First run: codes 101–122 confirmed (21 neighbour links sum to 40 min / 20.5 km, same as the end-to-end call); 7 stations had no bus stop named after them, which cut the line at 대동 → wider name matching, interpolation along the track, and the router no longer breaks at a missing station; re-run pending |
+| Subway: adjacent-station times from `getTimeDist01` | C | Line 1 in the router | ✅ Raised from stretch (map apps use it); parameters `strstnno`/`endstnno` confirmed; `sync/subway_sync.py` + router support drafted, tests pass. First run: codes 101–122 confirmed (21 neighbour links sum to 40 min / 20.5 km, same as the end-to-end call); 7 stations had no bus stop named after them, which cut the line at 대동 → wider name matching, interpolation along the track, and the router no longer breaks at a missing station. Re-run: all 22 stations placed from exit bus stops (e.g. 대동역2번출구), no neighbour gap too wide. Art museum → mural village still picks buses (66 min); `router.py --compare`: walk + subway only is 70 min (23 min walk to the station); the maps take bus 618 to it, so `--compare` now allows buses too. Removed a double-counted 30 s stop per station. Re-run: 60 min, same bus and subway legs as the maps |
 
 ### Day 6 — Wed 12/23: LLM agent, voice and UI
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| Choose the LLM: hosted API (no time left to measure local models; decision 14) | Both | Provider and key ready | ⬜ |
-| LLM agent with tools (place search, router, itinerary); no invented stops or times | C | Text question → itinerary answer; every number matches the router | ⬜ |
-| STT Whisper small + TTS (MeloTTS if it installs in time, otherwise a hosted TTS for the demo only) | C | Spoken question → spoken answer | ⬜ |
-| Gradio push-to-talk page | C | Works in a browser | ⬜ |
-| Start the AWS instance (g4dn if the GPU quota is approved, else c7i) after the budget alert | Me | App reachable | ⬜ |
+| Choose the LLM: hosted API (no time left to measure local models; decision 14) | Both | Provider and key ready | ✅ Free local Qwen3.5-4B (decision 15) |
+| LLM agent with tools (place search, router, itinerary); no invented stops or times | C | Text question → itinerary answer; every number matches the router | 🔄 `app/local_agent.py`: 30/30 questions understood on my PC too, about 3 s each; three answers on real data correct |
+| STT Whisper small + TTS MeloTTS (decision 16) | C | Spoken question → spoken answer | 🔄 `app/stt.py`, `app/tts.py` work here; run on my PC pending |
+| Gradio push-to-talk page | C | Works in a browser | 🔄 `app/voice_app.py` passes a browser test here; run on my PC pending |
+| Restaurants: collection, lunch in the plan, "food near X" (decision 17) | C + Me | Real restaurants in the answers | 🔄 352 restaurants collected; answers use them. Found on real data: kitchen breaks ("준비시간 15:00~17:00") were read as the opening hours, so those restaurants were skipped at lunch. Fixed; rerun pending |
+| Start the AWS instance (g4dn if the GPU quota is approved, else c7i) after the budget alert | Me | App reachable | ➡️ After the demo: the demo runs on my PC (decision 18) |
 
 ### Day 7 — Thu 12/24: demo
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| HTTPS for the phone microphone | Both | Voice question from a phone works | ⬜ |
-| Evaluate 10 questions; measure latency | Both | Evaluation table and latency numbers | ⬜ |
-| README: results, limits, how to run | C | English and Korean docs updated | ⬜ |
-| Demo rehearsal | Me | 3 scenarios succeed | ⬜ |
+| HTTPS for the phone microphone | Both | Voice question from a phone works | ➡️ After the demo |
+| Evaluate 10 questions; measure latency | Both | Evaluation table and latency numbers | 🔄 Table in `docs/demo.md`; the page now shows the time to first sound. To fill in on my PC |
+| README: results, limits, how to run | C | English and Korean docs updated | 🔄 How it works, limits, setup written; evaluation results to add |
+| Demo rehearsal | Me | 3 scenarios succeed | ⬜ Steps in `docs/demo.md` |
 
-**Cut to keep 12/24 (can return later):** live bus arrivals, weather, festivals, subway transfers, STT place-name correction, measuring local LLMs, evaluation reduced from 20 to 10 questions.
+**Cut to keep 12/24 (can return later):** live bus arrivals, weather, festivals, subway transfers, evaluation reduced from 20 to 10 questions.
 
 ## Risks
 
 - **Company server down (from 12/17, two weeks):** measurements and the demo move to AWS Sydney (decision 13). GPU quota request pending; CPU fallback available. Budget alert and spend limit first.
 - **Schedule:** about four days behind (12/21 is planned Day 7; work is starting Day 3). Re-planned on 12/21 to keep 12/24: days 4–7 below, with the cuts listed.
-- **CPU speed:** Whisper is measured: turbo is too slow, small is used (decision 12). MeloTTS speed is still unknown (Day 8). Using all 60 cores made inference slower; run within one socket.
+- **CPU speed:** Whisper is measured: turbo is too slow, small is used (decision 12). MeloTTS needs about 0.4 s per second of speech on 4 vCPUs. Using all 60 cores made inference slower; run within one socket.
 - **Disk:** 18 GB free on `/home`. MeloTTS needs PyTorch, which can take several more GB.
 - **HTTPS on the company network:** depends on company policy for certificates. Fallback: demo from a laptop browser.
 - **Key approval:** most are auto-approved; a delay pushes Day 3.

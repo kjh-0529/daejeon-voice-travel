@@ -63,5 +63,17 @@ class TestSync(unittest.TestCase):
         self.assertEqual(conn.execute("SELECT COUNT(*), title FROM places").fetchone(), (1, "New name"))
 
 
+class TestMenu(unittest.TestCase):
+    def test_menu_is_added_to_a_file_made_before_restaurants(self):
+        import tourapi_hours
+        conn = sqlite3.connect(":memory:")
+        conn.execute(tourapi_hours.SCHEMA.replace("fetched_at       TEXT NOT NULL,", "fetched_at TEXT NOT NULL")
+                     .replace("menu             TEXT    -- restaurants only", ""))
+        for _ in range(2):
+            tourapi_hours.prepare(conn)
+        tourapi_hours.save(conn, "1", "11:00~21:00", "연중무휴", "now", "칼국수")
+        self.assertEqual(conn.execute("SELECT open_time, menu FROM place_hours").fetchone(), ("11:00", "칼국수"))
+
+
 if __name__ == "__main__":
     unittest.main()
