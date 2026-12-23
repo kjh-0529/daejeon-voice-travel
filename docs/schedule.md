@@ -72,7 +72,7 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 ### Day 7 — Thu 12/24: demo
 | Task | Owner | Done when | Status |
 |---|---|---|---|
-| HTTPS for the phone microphone | Both | Voice question from a phone works | 🔄 USB method and `--share` ready; to be tried on a real phone (`demo.md`) |
+| HTTPS for the phone microphone | Both | Voice question from a phone works | ✅ The bakery tour question answered with sound on a real phone through `--share` (2026-12-23) |
 | Evaluate 10 questions; measure latency | Both | Evaluation table and latency numbers | 🔄 Table in `docs/demo.md`; the page now shows the time to first sound. Typed on my PC: 10/10 understood, 6 answers verified, 4 to check outside; spoken run pending |
 | README: results, limits, how to run | C | English and Korean docs updated | 🔄 How it works, limits, setup written; evaluation results to add |
 | Demo rehearsal | Me | 3 scenarios succeed | ⬜ Steps in `docs/demo.md` |
