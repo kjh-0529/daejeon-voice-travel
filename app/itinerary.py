@@ -15,7 +15,10 @@ Usage (from the repository root):
     python app/itinerary.py --list-hours     # what was read from the uncertain texts
 """
 import argparse
+import copy
 import datetime
+import functools
+import itertools
 import math
 import os
 import re
@@ -38,6 +41,9 @@ ALL_DAY_PENALTY_MIN = 40         # for places open 24 h; both penalties are gues
 UNLISTED_PENALTY_MIN = 60        # says nothing about how popular a place is
 FEATURED = os.path.join(os.path.dirname(__file__), "featured.txt")
 THEMES = os.path.join(os.path.dirname(__file__), "themes.txt")
+WORTH_NAMED_MIN, WORTH_OTHER_MIN = 45, 30  # one more stop on a themed day is worth this much travel: guesses
+ENOUGH_PLACES = 3                # a themed day has at least this many if it can, however far
+MAX_CHOICES = 8                  # places a themed day chooses from; every group of them is tried
 SHOP_MIN = 40                    # a stop at a shop; the city's bakery bus tour allows 40 to 50
 NOT_SIGHTS = re.compile("도서관|문화원|연수원|문화센터|교육센터|전수교육관|문예회관|예술회관|라운지|컨벤션")
 ROUTED = 10                      # nearest candidates sent to the router per step (~65 ms each)
@@ -86,13 +92,12 @@ def merged(spans):
 
 
 def theme_places(theme, sights, food):
-    """What a themed day can choose from. Places listed by name count as featured, so they go first.
+    """What a themed day can choose from. "featured" are the ones listed by name.
     A shop is taken for a name only if no sight has it: "계족산" is not "매봉식당 계족산본점"."""
     flat = lambda p: p["title"].replace(" ", "")
-    names, out = theme["names"] or load_featured(), {}
-    shops = [p | {"stay": SHOP_MIN} for p in food]
-    pool = lambda name: ([p for p in sights if name in flat(p)]
-                         or [p for p in shops if theme["names"] and name in flat(p)])
+    names, out = theme["names"], {}
+    shops = [p | {"stay": SHOP_MIN, "shop": True} for p in food]
+    pool = lambda name: [p for p in sights if name in flat(p)] or [p for p in shops if name in flat(p)]
     for name in names:  # of several branches, one that is open and has the plainest name
         if hits := pool(name):
             p = min(hits, key=lambda p: (not p["hours"] or p["closed"], len(p["title"])))
@@ -265,6 +270,28 @@ def build(router, places, start_at, start, end, must=(), max_places=MAX_PLACES):
                       "legs": back[1], "total": back[2]})
     left_out += [(p, "does not fit the time, or no route") for p in must]
     return items, left_out
+
+
+def build_theme(router, places, start_at, start, end, must=()):
+    """build() for every small group of the places; the best day has the most to see for the least
+    time spent on the way. build() alone goes to the nearest place next, which can end far away."""
+    router = copy.copy(router)
+    router.route = functools.lru_cache(maxsize=None)(router.route)  # the groups share their trips
+    must_ids = {p["id"] for p in must}
+    places = [p for p in places if p["hours"] and not p["closed"] and p["id"] not in must_ids]
+    places = sorted(places, key=lambda p: (not p["featured"], metres(*start_at, *p["at"])))[:MAX_CHOICES]
+    worth = {p["id"]: WORTH_NAMED_MIN if p["featured"] else WORTH_OTHER_MIN for p in places}
+    best = (-1, 0), None
+    for size in range(MAX_PLACES + 1):
+        for group in itertools.combinations(places, size):
+            items, left_out = build(router, [p | {"featured": True} for p in group], start_at, start, end, must)
+            useful = sum(it["leave"] - it["begin"] for it in items if it["kind"] != "return")
+            on_the_way = items[-1]["leave"] - start - useful if items else 0
+            seen = [it["place"]["id"] for it in items if it["kind"] == "visit"]
+            score = min(len(seen), ENOUGH_PLACES), sum(worth.get(pid, 1440) for pid in seen) - on_the_way
+            if score > best[0]:
+                best = score, (items, left_out)
+    return best[1]
 
 
 def problems(router, items, start, end):

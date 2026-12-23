@@ -431,8 +431,8 @@ class LocalAssistant:
             places = itinerary.theme_places(self.themes[theme], places, food)
             chosen, names = {p["id"] for p in places}, self.themes[theme]["names"]  # lunch is somewhere else
             food = [f for f in food if f["id"] not in chosen and not any(n in squeeze(f["title"]) for n in names)]
-        items, left_out = itinerary.build(router, [p for p in places if p["title"] != name],
-                                          (lat, lon), start, end, must)
+        plan = itinerary.build_theme if theme else itinerary.build
+        items, left_out = plan(router, [p for p in places if p["title"] != name], (lat, lon), start, end, must)
         bad = itinerary.problems(router, items, start, end)
         if bad:
             raise ValueError("the plan failed its own check: " + "; ".join(bad))
@@ -447,8 +447,9 @@ class LocalAssistant:
                 out.append(f"{clock(it['begin'])}부터 {clock(it['leave'])}까지 근처에서 점심을 드세요."
                            + (f" 가까운 음식점으로 {josa(say_food(near), '을를')} 추천해 드려요." if near else ""))
             elif it["kind"] == "visit":
-                out.append(f"{say_trip(router, it['total'], it['legs'])} 이동해서 {clock(it['begin'])}부터 "
-                           f"{clock(it['leave'])}까지 {josa(it['place']['title'], '을를')} 둘러보세요.")
+                title = it["place"]["title"]
+                out.append(f"{say_trip(router, it['total'], it['legs'])} 이동해서 {clock(it['begin'])}부터 {clock(it['leave'])}까지 "
+                           + (f"{title}에 들러 보세요." if "shop" in it["place"] else f"{josa(title, '을를')} 둘러보세요."))
             else:
                 out.append(f"{say_trip(router, it['total'], it['legs'])} 이동하면 "
                            f"{clock(it['arrive'])}에 {josa(name, '로')} 돌아와요.")

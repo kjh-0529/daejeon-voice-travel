@@ -2,7 +2,7 @@
 # [button name | other ways people say it]
 # A line is a place, matched inside its TourAPI title with spaces ignored; one place per line is used.
 # "+word" adds restaurants with the word in their name or menu, used after the places by name.
-# A theme with no lines uses featured.txt. Only places with known opening hours are ever chosen.
+# Only places with known opening hours are chosen: up to four, those that need the least travel.
 
 # The first four were stops of the city's bakery bus tour ("빵시투어") in press reports; its route has
 # changed since, see daejeoncitytour.co.kr. The rest is a first draft from general knowledge.
@@ -20,6 +20,13 @@
 +브레드
 
 [관광명소 돌아보기 | 관광명소투어 | 명소투어 | 관광지투어]
+한밭수목원
+한빛탑
+이응노미술관
+대전엑스포아쿠아리움
+대동벽화마을
+소제동
+유성온천
 
 [과학 여행 | 과학투어 | 과학나들이]
 국립중앙과학관

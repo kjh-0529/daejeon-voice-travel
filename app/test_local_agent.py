@@ -153,9 +153,9 @@ class TestLocal(unittest.TestCase):
                             "VALUES ('95',12,'대전역','대전광역시 동구',?,?,'')", STOPS["A"])
         text = self.a.ask("내일 빵 투어 추천해 줘")
         self.assertTrue(text.startswith("대쩌니 추천 루트, 빵투어!\n12월 23일 수요일, 대전역에서"), text)
-        self.assertIn("까지 성심당을 둘러보세요", text)
-        self.assertIn("A 베이커리를 둘러보세요", text)
-        for other in ("부띠끄", "시립미술관을 둘러", "국수집을 둘러"):
+        self.assertIn("까지 성심당에 들러 보세요", text)
+        self.assertIn("A 베이커리에 들러 보세요", text)
+        for other in ("부띠끄", "시립미술관을 둘러", "국수집에 들러"):
             self.assertNotIn(other, text)
         self.assertIn("시립미술관을 둘러보세요", self.a.ask("명소 돌아보기"))
         self.assertIn("빵투어, 명소 돌아보기, 이렇게 2가지", self.a.ask("추천 루트 뭐 있어?"))
@@ -167,12 +167,9 @@ class TestLocal(unittest.TestCase):
 
     def test_shop_is_not_taken_for_a_sight(self):
         self.add_food("91", "매봉식당 시립미술관본점", "A", hours=("08:00", "22:00"))
-        self.add_food("92", "식당 계족산본점", "A", hours=("08:00", "22:00"))
-        for names in (["시립미술관"], []):  # by name, and through featured.txt
-            self.a.themes = {"명소": {"said": ["명소"], "names": names, "words": []}}
-            text = self.a.describe_themes()
-            self.assertIn("대전 시립미술관", text)
-            self.assertNotIn("식당", text)
+        self.a.themes = {"명소": {"said": ["명소"], "names": ["시립미술관"], "words": []}}
+        self.assertIn("대전 시립미술관", self.a.describe_themes())
+        self.assertNotIn("식당", self.a.describe_themes())
 
     def test_overlapping_breaks_are_one(self):
         self.assertEqual(la.itinerary.merged([(960, 1020), (900, 1020), (1080, 1100)]), [(900, 1020), (1080, 1100)])
@@ -180,7 +177,7 @@ class TestLocal(unittest.TestCase):
     def test_theme_file(self):
         themes = la.itinerary.load_themes()
         self.assertIn("성심당", themes["빵투어"]["names"])
-        self.assertEqual(themes["관광명소 돌아보기"]["names"], [])  # featured.txt is used
+        self.assertTrue(all(t["names"] for t in themes.values()))
         self.assertIsNone(la.find_theme("대전역에서 출발하는 하루 코스 추천해 줘", themes))
         self.assertIsNone(la.find_theme("한밭수목원 근처 빵집 추천해 줘", themes))
 
