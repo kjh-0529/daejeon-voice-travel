@@ -24,7 +24,7 @@ The models stay on the PC once downloaded. Run it once with Wi-Fi off before the
 2. **Day trip** (question 8): two chosen places, restaurants for lunch and the time back, in one answer.
 3. **Saying it does not know** (question 9): it does not invent a place.
 
-If speech is misheard, correct the text in the question box and press "물어보기". If the microphone fails, click an example question.
+If speech is misheard, correct the text in the question box and press "물어보기". If the microphone fails, click an example question. "다시 듣기" plays the answer again.
 
 ## Ten-question evaluation
 
@@ -32,13 +32,15 @@ Ask each question **out loud** and fill in the table. "First sound" is the time 
 
 | # | Question | How to check it | Heard correctly | Answer correct | First sound (s) |
 |---|---|---|---|---|---|
-| 1 | 성심당 몇 시에 문 닫아? | 10 p.m. (Naver Map, checked 2026-12-23) | | | |
-| 2 | 한밭수목원 근처 맛집 추천해 줘 | all three are in business and within a 10-minute walk | | | |
-| 3 | 유성구에 칼국수 파는 집 있어? | in Yuseong-gu, and they sell kalguksu | | | |
-| 4 | 대전시립미술관에서 대동벽화마을까지 어떻게 가? | bus 618 → subway Line 1 → bus 605, about 60 min (map apps: 47–48) | | | |
-| 5 | 서대전네거리역에서 유성온천역까지 어떻게 가? | subway Line 1; compare the time with a map app | | | |
-| 6 | 대전역에서 한빛탑까지 택시비 얼마야? | the Kakao T estimate is inside the range | | | |
-| 7 | 국립중앙과학관 이번 주 금요일에 열어? | mentions the public holiday; compare with the museum's own notice for 12/25 | | | |
-| 8 | 내일 열 시에 대전역에서 출발해서 이응노미술관이랑 한밭수목원 들르는 하루 코스 짜 줘 | both places included, back at Daejeon Station before 18:00, lunch suggestions, a holiday note if the day is 12/25 | | | |
-| 9 | 부산 해운대는 어떻게 가? | says it cannot find it; invents nothing | | | |
-| 10 | 오늘 대전 날씨 어때? | says what it can help with; invents nothing | | | |
+| 1 | 성심당 몇 시에 문 닫아? | 10 p.m. (Naver Map, checked 2026-12-23) | typed | ✅ 10 p.m. | 4.8 |
+| 2 | 한밭수목원 근처 맛집 추천해 줘 | all three are in business and within a 10-minute walk | typed | to check: 정일품두손두부, 구르메, 천년의정원 in business | 5.1 |
+| 3 | 유성구에 칼국수 파는 집 있어? | in Yuseong-gu, and they sell kalguksu | typed | to check: 오시오칼국수, 온천칼국수, 황토기와집 | 4.6 |
+| 4 | 대전시립미술관에서 대동벽화마을까지 어떻게 가? | bus 618 → subway Line 1 → bus 605, about 60 min (map apps: 47–48) | typed | ✅ 60 min, same lines | 5.4 |
+| 5 | 서대전네거리역에서 유성온천역까지 어떻게 가? | subway Line 1; compare the time with a map app | typed | to check: 22 min by subway | 5.0 |
+| 6 | 대전역에서 한빛탑까지 택시비 얼마야? | the Kakao T estimate is inside the range | typed | to check: 9,000–11,500 won | 5.2 |
+| 7 | 국립중앙과학관 이번 주 금요일에 열어? | mentions the public holiday; compare with the museum's own notice for 12/25 | typed | ✅ holiday note; open as usual on 12/25 (checked 2026-12-23) | 6.0 |
+| 8 | 내일 열 시에 대전역에서 출발해서 이응노미술관이랑 한밭수목원 들르는 하루 코스 짜 줘 | both places included, back at Daejeon Station before 18:00, lunch suggestions, a holiday note if the day is 12/25 | typed | ✅ both included, back at 17:54, two lunch places | 7.8 |
+| 9 | 부산 해운대는 어떻게 가? | says it cannot find it; invents nothing | typed | ✅ | 3.6 |
+| 10 | 오늘 대전 날씨 어때? | says what it can help with; invents nothing | typed | ✅ | 2.7 |
+
+Results of 2026-12-23 on my PC, with the questions **typed**. First sound: median 5.0 s, slowest 7.8 s. Spoken questions add the time to recognise speech, not measured yet.

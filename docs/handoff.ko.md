@@ -86,12 +86,12 @@ python app\voice_app.py
 
 ## 5. 지금 하던 일 (다음 할 일)
 
-1. ✅ 지하철 역 22개 위치 확인 (2026-12-22).
-2. ✅ 경로 1이 지도 앱과 같은 618번 → 정부청사역 → 대동역으로 나옴: 60분(지도 47~48분).
-3. **택시 추정 검증**: 경로 3개의 자동차 거리·시간과 카카오T 요금을 지도 앱에서 확인해 `app/router.py`의 `CAR_KMH`, `ROAD_FACTOR`를 맞춥니다. 요금 상수는 대전시 공식 고시로 확인합니다.
-4. **Day 3 손 검사**: 장소 10곳 지도 확인, `python sync\tourapi_hours.py --report-only --status partial` 검토.
-5. **Day 5**: 하루 일정 초안 `app/itinerary.py`를 실제 데이터로 실행해 확인: `python app\itinerary.py --from "대전역"`
-6. **Day 6~7**: LLM 선택(결정 14), 음성(Whisper small + TTS), Gradio, AWS 배포, HTTPS, 10문항 평가, README. 세부 일정은 `docs/schedule.ko.md`에 있습니다.
+2026-12-23 기준. 시연은 12/24, 내 PC에서 진행합니다(결정 18). 순서는 `docs/demo.ko.md`에 있습니다.
+
+1. **말로 묻기**: 마이크로 물어도 문장을 바르게 듣는지 확인합니다. (답변 재생은 2026-12-23에 확인 완료)
+2. **답 4개 비교** (`docs/demo.ko.md`의 2, 3, 5, 6번): 음식점 영업 여부, 지하철 시간, 택시 요금.
+3. **리허설**: 시나리오 3개, Wi-Fi를 끈 상태로 한 번.
+4. **시연 뒤**: AWS와 휴대폰(HTTPS), 택시 추정값 조정(`CAR_KMH`, `ROAD_FACTOR`), 장소 10곳 지도 확인, 앞 대화 기억하기.
 
 ## 6. Claude와 다시 이어갈 때
 
