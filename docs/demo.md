@@ -27,6 +27,15 @@ The models stay on the PC once downloaded. Run it once with Wi-Fi off before the
 
 If speech is misheard, correct the text in the question box and press "물어보기". If the microphone fails, click an example question; it is asked at once. "다시 듣기" plays the answer again.
 
+## On a phone (optional)
+
+The PC does all the work; the phone is only the screen and microphone. The PC page stays the main demo.
+
+- **Android, by USB cable (preferred, opens nothing to the internet):** start `python app/voice_app.py` as usual, turn on USB debugging, connect the cable, and in Chrome on the PC forward port `7860` to `127.0.0.1:7860` at `chrome://inspect/#devices` (keep that tab open). Open `http://localhost:7860` in Chrome on the phone. Turn USB debugging off afterwards.
+- **iPhone, or without a cable:** `python app/voice_app.py --share` prints a temporary `https://….gradio.live` address and a login with a password that is new at every start. The PC page then asks for the login too. Turn silent mode off on an iPhone. Ctrl+C closes the address.
+
+`--share` opens this page to the internet, and speech and answers pass through Gradio's relay server. Get permission first on a company PC or network, and never publish the address or password. If antivirus software blocks the tunnel program (frpc), only the address is missing; the PC page still starts.
+
 ## Ten-question evaluation
 
 Ask each question **out loud** and fill in the table. "First sound" is the time from the end of the recording until the first audio of the answer is sent; it is shown under the answer and in the terminal.

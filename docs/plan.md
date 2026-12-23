@@ -38,6 +38,7 @@ Last updated: 2026-12-11.
 | 18 | 2026-12-23 | **The 12/24 demo runs on my PC**; AWS and the phone (HTTPS) come after it | Nothing new to set up a day before, no cost, and it works without a network once the models are downloaded |
 | 19 | 2026-12-23 | **Answers in a guide's tone, one sentence per line** | Pleasant for visitors and easier to read. When something is missing: one apology and what to try next, without pretending to know |
 | 20 | 2026-12-23 | **The assistant is called "대쩌니" (working name) and offers themed routes**: bakeries, sights, science, the old town | One press to start without knowing what to ask. Places are edited in `app/themes.txt`; the day planner tries every group of them and keeps the one with the least travel. Blue Ribbon is a private rating, so its name and list are not used until permission is checked |
+| 21 | 2026-12-23 | **A phone is an optional extra**: USB port forwarding on Android, `--share` (temporary address, new password at every start) on an iPhone | USB opens nothing to the internet and still gives the microphone (localhost). The public address goes through an outside relay, so it is off unless asked for. The PC stays the main demo |
 
 ## Architecture (draft)
 

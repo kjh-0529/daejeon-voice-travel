@@ -3,10 +3,11 @@
 Start llama-server first (see local_agent.py), then from the repository root:
     python app/voice_app.py
 and open http://127.0.0.1:7860. A browser gives a page the microphone only on this address or
-over HTTPS.
+over HTTPS. For a phone see docs/demo.ko.md: a USB cable, or --share.
 """
 import argparse
 import os
+import secrets
 import sqlite3
 import sys
 import tempfile
@@ -178,6 +179,8 @@ def main():
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--url", default=URL, help="where llama-server listens")
     ap.add_argument("--port", type=int, default=7860)
+    ap.add_argument("--share", action="store_true",
+                    help="also a temporary public https address, through Gradio's server, behind a new password")
     args = ap.parse_args()
     if not os.path.exists(args.db):
         sys.exit(f"{args.db} not found; run the sync scripts first (docs/handoff.ko.md).")
@@ -188,7 +191,11 @@ def main():
     speaker = Speaker()
     list(speaker.say("안녕하세요."))  # the first sentence is slower
     page = build(Listener(conn), assistant, speaker)
+    login = ("daejeon", secrets.token_hex(4)) if args.share else None
+    if login:
+        print("Log in with  %s  /  %s  (new at every start). Ctrl+C closes the public address." % login)
     page.launch(server_name="127.0.0.1", server_port=args.port, theme=THEME, footer_links=[],
+                share=args.share, auth=login, auth_message="화면을 켠 사람에게 받은 이름과 비밀번호를 넣어 주세요.",
                 css_paths=os.path.join(os.path.dirname(__file__), "voice_app.css"))
 
 
