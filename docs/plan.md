@@ -37,6 +37,7 @@ Last updated: 2026-12-11.
 | 17 | 2026-12-22 | **Restaurants added** (TourAPI type 39): suggested at lunch in a day plan, and on request near a place or in a district | Same API, no new key. Known-open places within a 10-minute walk, those with known hours first, then the nearest. TourAPI has no ratings, and the answers say so. Kept apart from sights, so a restaurant is never planned as one unless asked for by name |
 | 18 | 2026-12-23 | **The 12/24 demo runs on my PC**; AWS and the phone (HTTPS) come after it | Nothing new to set up a day before, no cost, and it works without a network once the models are downloaded |
 | 19 | 2026-12-23 | **Answers in a guide's tone, one sentence per line** | Pleasant for visitors and easier to read. When something is missing: one apology and what to try next, without pretending to know |
+| 20 | 2026-12-23 | **The assistant is called "대쩌니" (working name) and offers themed routes**: bakeries, sights, science, the old town | One press to start without knowing what to ask. Places are edited in `app/themes.txt`; times and routes come from the same day planner. Blue Ribbon is a private rating, so its name and list are not used until permission is checked |
 
 ## Architecture (draft)
 

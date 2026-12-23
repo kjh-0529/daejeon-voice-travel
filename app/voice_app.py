@@ -19,7 +19,7 @@ import gradio as gr  # noqa: E402
 import requests  # noqa: E402
 
 from itinerary import day_router  # noqa: E402
-from local_agent import URL, LocalAssistant  # noqa: E402
+from local_agent import NAME, URL, LocalAssistant  # noqa: E402
 from stt import Listener  # noqa: E402
 from tts import Speaker  # noqa: E402
 
@@ -128,8 +128,8 @@ def build(listener, assistant, speaker):
                 print(note)
             yield files, note
 
-    with gr.Blocks(title="대전 여행 비서") as page:
-        gr.Markdown("# 대전 여행 비서\n어디로 갈까요? 길 찾기, 하루 코스, 맛집을 말로 물어보세요.", elem_id="title")
+    with gr.Blocks(title=f"{NAME} · 대전 여행 비서") as page:
+        gr.Markdown(f"# {NAME}\n대전 여행 비서 {NAME}예요. 길 찾기, 하루 코스, 맛집을 말로 물어보세요.", elem_id="title")
         mic = gr.Audio(sources=["microphone"], type="filepath", label="말로 물어보기", show_label=False, elem_id="mic")
         with gr.Row(elem_id="ask-row"):
             question = gr.Textbox(show_label=False, label="질문", placeholder="글로 물어보기", lines=1,
@@ -145,6 +145,10 @@ def build(listener, assistant, speaker):
         sounds = gr.File(file_count="multiple", visible="hidden")
         asked = gr.State(0.0)  # when the recording stopped or the button was pressed
         answered = gr.State(None)  # (answer, asked)
+        with gr.Column(elem_id="themes"):
+            gr.Markdown(f"{NAME} 추천 루트")
+            with gr.Row():
+                themes = [gr.Button(name) for name in assistant.themes]
         with gr.Column(elem_id="examples"):
             gr.Markdown("이렇게 물어보세요")
             examples = [gr.Button(text) for text in EXAMPLES]
@@ -155,13 +159,13 @@ def build(listener, assistant, speaker):
         chain = dict(fn=answer, inputs=[question, status, asked], outputs=[reply, status, answered],
                      concurrency_id="answer", show_progress="hidden")
         mic.stop_recording(hear, mic, [question, mic, reply, status, asked], show_progress="hidden").then(**chain)
-        for event, source in ((ask.click, question), (question.submit, question), *((b.click, b) for b in examples)):
+        for event, source in ((ask.click, question), (question.submit, question), *((b.click, b) for b in themes + examples)):
             event(begin, source, [question, reply, status, asked], show_progress="hidden").then(**chain)
         # One event for all questions: with one for each, stopping the old speech could also stop the new.
         # "multiple": right after an interruption the page still counts the old speech as running.
         spoken = answered.change(speak, [answered, status], [sounds, status], concurrency_limit=None,
                                  trigger_mode="multiple", show_progress="hidden")
-        for new_question in (mic.start_recording, ask.click, question.submit, *(b.click for b in examples)):  # stop talking
+        for new_question in (mic.start_recording, ask.click, question.submit, *(b.click for b in themes + examples)):  # stop talking
             new_question(None, js="() => voice.stop()", cancels=spoken)
         sounds.change(None, sounds, js="files => voice.add(files)")
         page.load(None, js=PLAYER)

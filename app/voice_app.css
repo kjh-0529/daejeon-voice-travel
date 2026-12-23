@@ -60,9 +60,12 @@
 #times { min-height: 1em; color: var(--soft); font-size: 0.8rem; text-align: right; }
 #times p { margin: 0; color: inherit; font-size: inherit; }
 
-/* Example questions */
-#examples { gap: 8px; }
-#examples p { margin: 6px 0 0; color: var(--soft); font-weight: 700; }
+/* Themed routes and example questions */
+#themes .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+#themes button { min-width: 0 !important; padding: 14px 8px; background: var(--pale); color: var(--ink); font-size: 1.05rem; font-weight: 700; word-break: keep-all; white-space: normal; }
+#themes button:hover { background: #b9d5c8; }
+#themes, #examples { gap: 8px; }
+#themes p, #examples p { margin: 6px 0 0; color: var(--soft); font-weight: 700; }
 #examples button { justify-content: flex-start; padding: 12px 16px; border: 1px solid var(--pale); background: #fff; color: var(--ink); font-size: 1rem; font-weight: 400; text-align: left; white-space: normal; }
 #examples button:hover { border-color: var(--green); }
 

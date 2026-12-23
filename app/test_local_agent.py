@@ -142,6 +142,36 @@ class TestLocal(unittest.TestCase):
                              must_visit=["시립미술관", "맛집"], start_time="11:30")
         self.assertIn("가까운 음식점으로 국수집(걸어서 1분)을 추천해 드려요", text)
 
+    def test_themed_route(self):
+        never = lambda q: self.fail("the model is not needed when only a theme is named")
+        self.a._model, self.a.themes = never, {
+            "빵투어": {"said": ["빵투어", "빵지순례"], "names": ["성심당", "없는집"], "words": ["베이커리"]},
+            "명소 돌아보기": {"said": ["명소돌아보기"], "names": ["시립미술관"], "words": []}}
+        for cid, title, stop in (("91", "성심당 부띠끄", "A"), ("92", "성심당", "A"), ("93", "A 베이커리", "A"), ("94", "국수집", "A")):
+            self.add_food(cid, title, stop, hours=("08:00", "22:00"))
+        self.a.conn.execute("INSERT INTO places (contentid, contenttypeid, title, addr1, lat, lon, fetched_at) "
+                            "VALUES ('95',12,'대전역','대전광역시 동구',?,?,'')", STOPS["A"])
+        text = self.a.ask("내일 빵 투어 추천해 줘")
+        self.assertTrue(text.startswith("대쩌니 추천 루트, 빵투어!\n12월 23일 수요일, 대전역에서"), text)
+        self.assertIn("까지 성심당을 둘러보세요", text)
+        self.assertIn("A 베이커리를 둘러보세요", text)
+        for other in ("부띠끄", "시립미술관을 둘러", "국수집을 둘러"):
+            self.assertNotIn(other, text)
+        self.assertIn("시립미술관을 둘러보세요", self.a.ask("명소 돌아보기"))
+        self.assertIn("빵투어, 명소 돌아보기, 이렇게 2가지", self.a.ask("추천 루트 뭐 있어?"))
+        self.assertRegex(self.a.describe_themes(), r"(?s)\[빵투어\] 2 usable.*not in the data: 없는집")
+        self.a.fixed = datetime.datetime.combine(TODAY, datetime.time(17, 0))
+        self.assertIn("12월 23일", self.a.ask("빵투어"))  # today is too short, so tomorrow
+        text = self.a.answer("내일 11시에 A에서 출발하는 빵투어", intent="plan", origin="A", must_visit=["빵투어"], start_time="11:00")
+        self.assertIn("A에서 오전 11시에 출발하는", text)
+
+    def test_theme_file(self):
+        themes = la.itinerary.load_themes()
+        self.assertIn("성심당", themes["빵투어"]["names"])
+        self.assertEqual(themes["관광명소 돌아보기"]["names"], [])  # featured.txt is used
+        self.assertIsNone(la.find_theme("대전역에서 출발하는 하루 코스 추천해 줘", themes))
+        self.assertIsNone(la.find_theme("한밭수목원 근처 빵집 추천해 줘", themes))
+
     def test_particles(self):
         self.assertEqual(la.josa("3번 버스, 지하철 1호선", "로"), "3번 버스, 지하철 1호선으로")
         self.assertEqual([la.josa(w, "로") for w in ("대전역", "서울", "정부청사")], ["대전역으로", "서울로", "정부청사로"])

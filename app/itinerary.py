@@ -37,6 +37,8 @@ MAX_WAIT_MIN = 30                # longest wait for a door to open while there a
 ALL_DAY_PENALTY_MIN = 40         # for places open 24 h; both penalties are guesses, as TourAPI
 UNLISTED_PENALTY_MIN = 60        # says nothing about how popular a place is
 FEATURED = os.path.join(os.path.dirname(__file__), "featured.txt")
+THEMES = os.path.join(os.path.dirname(__file__), "themes.txt")
+SHOP_MIN = 40                    # a stop at a shop; the city's bakery bus tour allows 40 to 50
 NOT_SIGHTS = re.compile("도서관|문화원|연수원|문화센터|교육센터|전수교육관|문예회관|예술회관|라운지|컨벤션")
 ROUTED = 10                      # nearest candidates sent to the router per step (~65 ms each)
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -57,6 +59,34 @@ def load_featured(path=FEATURED):
     with open(path, encoding="utf-8") as f:
         lines = [line.strip().replace(" ", "") for line in f]
     return [line for line in lines if line and not line.startswith("#")]
+
+
+def load_themes(path=THEMES):
+    """{button name: {"said": [...], "names": [...], "words": [...]}}, spaces dropped except in the name."""
+    themes = {}
+    with open(path, encoding="utf-8") as f:
+        for line in map(str.strip, f):
+            if line.startswith("["):
+                said = [s.strip() for s in line.strip("[]").split("|")]
+                theme = themes[said[0]] = {"said": [s.replace(" ", "") for s in said], "names": [], "words": []}
+            elif line and not line.startswith("#"):
+                theme["words" if line.startswith("+") else "names"].append(line.lstrip("+").replace(" ", ""))
+    return themes
+
+
+def theme_places(theme, sights, food):
+    """What a themed day can choose from. Places listed by name count as featured, so they go first."""
+    flat = lambda p: p["title"].replace(" ", "")
+    names, out = theme["names"] or load_featured(), {}
+    shops = [p | {"stay": SHOP_MIN} for p in food]
+    for name in names:  # of several branches, one that is open and has the plainest name
+        if hits := [p for p in sights + shops if name in flat(p)]:
+            p = min(hits, key=lambda p: (not p["hours"] or p["closed"], len(p["title"])))
+            out[p["id"]] = p | {"featured": True}
+    for p in shops:
+        if any(w in flat(p) + (p["menu"] or "") for w in theme["words"]) and not any(n in flat(p) for n in names):
+            out[p["id"]] = p | {"featured": False}
+    return list(out.values())
 
 
 def load_places(conn, weekday, food=False):
