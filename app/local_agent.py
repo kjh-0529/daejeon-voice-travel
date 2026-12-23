@@ -12,6 +12,7 @@ Start the model server first and leave it running (the first start downloads 3 G
 Usage (from the repository root):
     python app/local_agent.py                                  # chat; empty line to quit
     python app/local_agent.py "내일 10시에 대전역에서 출발하는 하루 코스 짜줘"
+    python app/local_agent.py --themes      # which places of app/themes.txt are in the data
 """
 import argparse
 import datetime
@@ -70,7 +71,8 @@ SCHEMA = {"anyOf": [  # one form per intent, so nothing needed is left out and n
 
 # The tone is a guide's: polite, sorry once when something is missing, then what to try next. It never
 # claims to know what it does not, and asks no yes/no question, since it forgets the last question.
-HELP = ("저는 대전 여행을 도와드리는 가이드예요. 길 찾기, 하루 코스, 관광지 운영시간, 근처 음식점을 안내해 드릴 수 있어요. "
+NAME = "대쩌니"
+HELP = (f"저는 대전 여행을 도와드리는 {NAME}예요. 길 찾기, 하루 코스, 추천 루트, 관광지 운영시간, 근처 음식점을 안내해 드릴 수 있어요. "
         "예를 들어, 내일 10시에 대전역에서 출발하는 하루 코스 짜 줘, 라고 편하게 말씀해 주세요.")
 THANKS = "도움이 되셨다니 기뻐요. 즐거운 대전 여행 되세요."
 CHECK_FIRST = " 정확한 운영시간은 방문 전에 한 번 더 확인해 주시면 좋겠어요."
@@ -117,6 +119,18 @@ def default_start(day, now):
 
 def squeeze(text):
     return re.sub(r"\s", "", text)
+
+
+_DETAIL = re.compile(r"에서|부터|까지|출발|들르|들러|\d")  # a themed day with more to understand than its name
+
+
+def find_theme(question, themes):
+    """The name of the themed route asked for, "" for "which ones are there?", or None."""
+    said = squeeze(question)
+    for name, theme in themes.items():
+        if any(s in said for s in theme["said"]):
+            return name
+    return "" if re.search("추천루트|추천경로|테마", said) and not _DETAIL.search(said) else None
 
 
 ANY_FOOD = re.compile("맛집|맛있|음식|식당|먹을|^(?:아침|점심|저녁|밥|밥집|식사|곳|데)$")
@@ -246,7 +260,7 @@ class LocalAssistant:
     def __init__(self, conn, url=URL, today=None):
         self.conn, self.url = conn, url
         self.fixed = today and datetime.datetime.combine(today, datetime.time())  # for tests
-        self.routers, self.stats = {}, {}
+        self.routers, self.stats, self.themes = {}, {}, itinerary.load_themes()
 
     @property
     def today(self):
@@ -266,7 +280,18 @@ class LocalAssistant:
         return json.loads(r.json()["choices"][0]["message"]["content"])
 
     def understand(self, question):
-        form = tidy(self._model(question), question)
+        theme = find_theme(question, self.themes)
+        if theme is None:
+            form = tidy(self._model(question), question)
+        elif theme and _DETAIL.search(question):
+            form = self._model(question)
+            if form["intent"] != "plan":
+                form = {"intent": "plan", "must_visit": []} | ({"origin": form["origin"]} if "origin" in form else {})
+            named = "".join(self.themes[theme]["said"])
+            form["must_visit"] = [m for m in form["must_visit"] if squeeze(m) not in named]
+            form = tidy(form, question) | {"theme": theme}
+        else:  # the name is enough; the model is not needed
+            form = {"intent": "plan", "must_visit": [], "theme": theme}
         day = find_date(question, self.today)
         return form | ({"date": day} if day else {})
 
@@ -385,6 +410,12 @@ class LocalAssistant:
         return " 이날은 공휴일이라 운영시간이 다를 수 있어요. 방문 전에 한 번 확인해 주시면 좋겠어요." if (day.month, day.day) in FIXED_HOLIDAYS else ""
 
     def _plan(self, form, day, question):
+        theme = form.get("theme")
+        if theme == "":
+            return (f"{NAME} 추천 루트는 {', '.join(self.themes)}, 이렇게 {len(self.themes)}가지예요. "
+                    "마음에 드는 루트 이름을 말씀해 주시면 바로 안내해 드릴게요.")
+        if theme and not form.keys() & {"date", "start_time"} and default_start(day, self.now) > itinerary.NO_LUNCH_AFTER:
+            day += datetime.timedelta(days=1)  # too late today to go round
         weekday, router = day_router(self.conn, day, self.routers)
         places = load_places(self.conn, weekday)
         lat, lon, name = resolve(self.conn, form.get("origin", "대전역"))
@@ -396,23 +427,29 @@ class LocalAssistant:
         food = load_places(self.conn, weekday, food=True)
         is_sight = lambda m: any(squeeze(m) in squeeze(p["title"]) for p in places)
         must = [itinerary.find_place(places if is_sight(m) else food, m) for m in form["must_visit"]]
-        items, left_out = itinerary.build(router, [p for p in places if p["title"] != name],
-                                          (lat, lon), start, end, must)
+        if theme:
+            places = itinerary.theme_places(self.themes[theme], places, food)
+            chosen, names = {p["id"] for p in places}, self.themes[theme]["names"]  # lunch is somewhere else
+            food = [f for f in food if f["id"] not in chosen and not any(n in squeeze(f["title"]) for n in names)]
+        plan = itinerary.build_theme if theme else itinerary.build
+        items, left_out = plan(router, [p for p in places if p["title"] != name], (lat, lon), start, end, must)
         bad = itinerary.problems(router, items, start, end)
         if bad:
             raise ValueError("the plan failed its own check: " + "; ".join(bad))
         if not items:
             return (f"죄송해요, {say_date(day)} {clock(start)}부터 {clock(end)} 사이에는 다녀오실 만한 곳을 찾지 못했어요. "
                     "시간을 조금 더 넉넉히 말씀해 주시면 다시 찾아볼게요.")
-        out = [f"{say_date(day)}, {name}에서 {clock(start)}에 출발하는 코스를 안내해 드릴게요."]
+        out = [f"{NAME} 추천 루트, {theme}!"] if theme else []
+        out += [f"{say_date(day)}, {name}에서 {clock(start)}에 출발하는 코스를 안내해 드릴게요."]
         for it in items:
             if it["kind"] == "lunch":
                 near = itinerary.food_near(food, it["at"], it["begin"], it["leave"])[:2]
                 out.append(f"{clock(it['begin'])}부터 {clock(it['leave'])}까지 근처에서 점심을 드세요."
                            + (f" 가까운 음식점으로 {josa(say_food(near), '을를')} 추천해 드려요." if near else ""))
             elif it["kind"] == "visit":
-                out.append(f"{say_trip(router, it['total'], it['legs'])} 이동해서 {clock(it['begin'])}부터 "
-                           f"{clock(it['leave'])}까지 {josa(it['place']['title'], '을를')} 둘러보세요.")
+                title = it["place"]["title"]
+                out.append(f"{say_trip(router, it['total'], it['legs'])} 이동해서 {clock(it['begin'])}부터 {clock(it['leave'])}까지 "
+                           + (f"{title}에 들러 보세요." if "shop" in it["place"] else f"{josa(title, '을를')} 둘러보세요."))
             else:
                 out.append(f"{say_trip(router, it['total'], it['legs'])} 이동하면 "
                            f"{clock(it['arrive'])}에 {josa(name, '로')} 돌아와요.")
@@ -427,6 +464,20 @@ class LocalAssistant:
                        "원하시는 대로 질문에 함께 말씀해 주시면 다시 짜 드릴게요.")
         return " ".join(out) + self._holiday(day)
 
+    def describe_themes(self):
+        """What each themed route can choose from today, and the names that are not in the data."""
+        weekday, lines = WEEKDAYS[self.today.weekday()], []
+        sights, food = load_places(self.conn, weekday), load_places(self.conn, weekday, food=True)
+        for name, theme in self.themes.items():
+            found = itinerary.theme_places(theme, sights, food)
+            usable = [p for p in found if p["hours"]]
+            titles = [squeeze(p["title"]) for p in sights + food]
+            lines += [f"[{name}] {len(usable)} usable",
+                      *(f"  {p['title']}: {say_hours(p)}" + (f" ({p['menu']})" if p["menu"] else "") for p in usable),
+                      "  hours not readable: " + (", ".join(p["title"] for p in found if not p["hours"]) or "none"),
+                      "  not in the data: " + (", ".join(n for n in theme["names"] if not any(n in t for t in titles)) or "none")]
+        return "\n".join(lines)
+
     def describe_stats(self):
         s = self.stats
         return (f"[{s['seconds']:.1f} s, of which the model {s['understand']:.1f} s]\n"
@@ -440,10 +491,13 @@ def main():
     ap.add_argument("question", nargs="?", help="ask one question; leave out to chat")
     ap.add_argument("--db", default="data/places.db")
     ap.add_argument("--url", default=URL, help="where llama-server listens")
+    ap.add_argument("--themes", action="store_true", help="show which places the themed routes can use")
     args = ap.parse_args()
     if not os.path.exists(args.db):
         sys.exit(f"{args.db} not found; run the sync scripts first (docs/handoff.ko.md).")
     assistant = LocalAssistant(sqlite3.connect(args.db), args.url)
+    if args.themes:
+        return print(assistant.describe_themes())
     while True:
         try:
             question = args.question or input("\n질문> ").strip()

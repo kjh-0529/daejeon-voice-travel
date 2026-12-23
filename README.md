@@ -2,7 +2,7 @@
 
 [한국어](README.ko.md)
 
-A voice-first AI travel assistant for Daejeon, South Korea. Ask out loud, for example "Plan a day trip around Daejeon by bus, starting at Daejeon Station at 10 a.m.", and get back an itinerary that links attractions to real public-transit stops.
+"대쩌니" (Daejjeoni), a voice-first AI travel assistant for Daejeon, South Korea. Ask out loud, for example "Plan a day trip around Daejeon by bus, starting at Daejeon Station at 10 a.m.", and get back an itinerary that links attractions to real public-transit stops.
 
 Status: working prototype, demo on 2026-12-24. Speech, the language model and routing all run on one PC; no paid API is needed.
 
@@ -11,6 +11,7 @@ Status: working prototype, demo on 2026-12-24. Speech, the language model and ro
 - **Input:** speech (Korean) or text.
 - **Output:** shown as text and read aloud:
   - a day trip: places in visiting order, bus and subway legs, restaurants for lunch, and the time back at the start
+  - themed routes: bakeries, sights, science, the old town (edit [app/themes.txt](app/themes.txt))
   - directions between two places by bus, subway and taxi (estimated fare)
   - opening hours of a place, and restaurants near a place or in a district
 - **Area:** Daejeon only. Day trips first; overnight trips after the MVP.

@@ -9,15 +9,21 @@ import sys
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(__file__))
-from itinerary import load_featured, load_places  # noqa: E402
+from itinerary import load_featured, load_places, load_themes  # noqa: E402
 
 MIN_LETTERS = 4  # shorter names are too easy to confuse with ordinary words
 MIN_SAME = 0.8  # share of the sounds that must agree
 MAX_WORDS = 4  # Whisper may split a name into this many words
 
 
+# "목원" and "모건" differ in spelling more than in sound: a final consonant runs on into the next
+# syllable, so finals become the same letters as initials, and the silent initial ㅇ goes.
+_FINALS = {0x11A7 + i: chr(0x1100 + "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ".index(c))
+           for i, c in enumerate("ㄱㄲ_ㄴ__ㄷㄹ_______ㅁㅂ_ㅅㅆ_ㅈㅊㅋㅌㅍㅎ", 1) if c != "_"}
+
+
 def sounds(text):
-    return unicodedata.normalize("NFD", text)
+    return unicodedata.normalize("NFD", text).replace("\u110b", "").translate(_FINALS)
 
 
 def same(a, b):
@@ -42,8 +48,8 @@ def fix_names(text, names):
             shortest = len("".join(words[:count - 1])) + 1  # the name must reach the last word
             letters = set(joined)
             for name in names:
-                if 2 * len(letters & set(name)) < len(set(name)):
-                    continue  # not even half the letters: skip the slow comparison
+                if 3 * len(letters & set(name)) < len(set(name)):
+                    continue  # not even a third of the letters: skip the slow comparison
                 for cut in range(max(shortest, len(name) - 1), min(len(joined), len(name) + 1) + 1):
                     score = same(sounds(joined[:cut]), sounds(name))
                     if score > best[0]:
@@ -63,7 +69,10 @@ class Listener:
             self.names += [name.removesuffix("역") + "역" for name, in conn.execute("SELECT name FROM subway_stations")]
         # shortcut: Whisper keeps only the first 223 tokens, about 28 names; if featured.txt grows,
         # its last lines give no hint, so keep the important places first.
-        self.hints = ", ".join(load_featured())
+        # "투어" is often heard as "추어"; at the end, those names push out no place.
+        themes = load_themes()
+        self.names += themes  # not the other ways to say them: "관광지 운영" would become "관광지투어"
+        self.hints = ", ".join(load_featured() + [name for name in themes if "투어" in name])
         self.model = WhisperModel(model, device="cpu", compute_type="int8", download_root="models/whisper")
 
     def hear(self, audio):

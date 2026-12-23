@@ -101,6 +101,20 @@ class TestItinerary(unittest.TestCase):
         self.assertEqual([found(t) for t in (650, 720, 840, 850, 960, 1020, 1270)],
                          [False, True, True, False, False, True, False])
 
+    def test_themed_day_leaves_out_what_is_far(self):
+        near = [place("a1", "A"), place("a2", "A"), place("b", "B")]
+        def day(*more):
+            items, _ = it.build_theme(self.r, near + list(more), STOPS["A"], START, END)
+            self.assertEqual(it.problems(self.r, items, START, END), [])
+            return sorted(n for n in names(items) if n != "lunch")
+        self.assertEqual(day(), ["a1", "a2", "b"])
+        self.assertEqual(day(place("a3", "A", featured=False)), ["a1", "a2", "a3", "b"])
+        self.assertEqual(day(place("far", "D", featured=False)), ["a1", "a2", "b"])
+        self.assertEqual(day(place("shut", "A", closed=True), place("unknown", "A", hours=None)), ["a1", "a2", "b"])
+        items, _ = it.build_theme(self.r, [place("far", "D")], STOPS["A"], START, END)
+        self.assertEqual(names(items), ["far"])  # better than nothing
+        self.assertEqual(it.build_theme(self.r, [], STOPS["A"], START, END), ([], []))
+
     def test_problems_finds_a_broken_plan(self):
         items, _ = self.plan([place("mid", "B")])
         items[0]["place"]["hours"] = (700, 800)
