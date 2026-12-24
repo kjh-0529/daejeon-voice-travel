@@ -24,6 +24,7 @@ The models stay on the PC once downloaded. Run it once with Wi-Fi off before the
 2. **Day trip** (question 8): two chosen places, restaurants for lunch and the time back, in one answer.
 3. **Saying it does not know** (question 9): it does not invent a place.
 4. **A themed route**: the "관광명소 돌아보기" button. Expo Aquarium, Hanbit Tower, Hanbat Arboretum and Lee Ungno Museum, back at 17:52 (real data on 2026-12-23, 112 minutes on the way). It needs no language model, so it is the fastest and works even if `llama-server` fails.
+   The button plans for what is left of today, so around noon to 13:30 it gives only one or two places. Unless it is morning, ask "내일 관광명소 돌아보기 알려 줘" instead (starts at 10:00; on the 25th it adds the holiday note).
 
 If speech is misheard, correct the text in the question box and press "물어보기". If the microphone fails, click an example question; it is asked at once. "다시 듣기" plays the answer again.
 
