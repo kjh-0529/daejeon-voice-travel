@@ -76,7 +76,10 @@ DATA_GO_KR_KEY=...
 uv pip install -r sync/requirements.txt -r app/requirements.txt
 uv pip install --no-deps git+https://github.com/myshell-ai/MeloTTS@209145371cff8fc3bd60d7be902ea69cbdb7965a
 
-# 2. data, once (about 540 calls to TourAPI in all)
+# 2. data, once: download the file as of 2026-12-23 (no API key needed)
+mkdir -p data
+curl -fL -o data/places.db https://github.com/kjh-0529/daejeon-voice-travel/releases/download/data-2026-12-23/places.db
+#    or fetch it fresh (needs the key, about 540 calls to TourAPI in all)
 python sync/tourapi_sync.py
 python sync/tourapi_hours.py
 python sync/transit_sync.py
