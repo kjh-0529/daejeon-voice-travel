@@ -41,10 +41,16 @@
 
 ## 2. 데이터 다시 받기
 
-`data/places.db`는 git에 없습니다. 둘 중 하나를 고릅니다.
+`data/places.db`는 git에 없습니다. 셋 중 하나를 고릅니다.
 
-- **A. 기존 PC에서 파일 복사**: `data\places.db`를 USB 등으로 같은 위치에 복사합니다. 비밀 정보는 없습니다.
-- **B. 새로 받기**: 아래 순서대로 실행합니다(합계 몇 분).
+- **A. Release에서 내려받기** (가장 간단함, 2026-12-23 기준 데이터, 인증키 필요 없음):
+  ```powershell
+  mkdir data -Force
+  curl.exe -fL -o data\places.db https://github.com/kjh-0529/daejeon-voice-travel/releases/download/data-2026-12-23/places.db
+  python app\router.py --stats
+  ```
+- **B. 기존 PC에서 파일 복사**: `data\places.db`를 USB 등으로 같은 위치에 복사합니다. 비밀 정보는 없습니다.
+- **C. 새로 받기** (최신 데이터, `.env`의 인증키 필요): 아래 순서대로 실행합니다(합계 몇 분).
   ```powershell
   python sync\tourapi_sync.py
   python sync\tourapi_hours.py
@@ -102,6 +108,6 @@ python app\voice_app.py
 
 ## 7. 지켜야 할 것
 
-- 키, 토큰, `.env`, `data/places.db`, AWS 계정 번호, 서버 주소, 개인 경로는 커밋하지 않습니다.
+- 키, 토큰, `.env`, `data/places.db`, AWS 계정 번호, 서버 주소, 개인 경로는 커밋하지 않습니다. `places.db`는 GitHub Release에만 첨부합니다.
 - 출력을 공유할 때는 인증키가 들어간 URL이 없는지 먼저 확인합니다.
 - 커밋 이메일은 GitHub noreply 주소를 씁니다(`git config user.email`).
