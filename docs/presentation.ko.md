@@ -80,7 +80,7 @@
 
 | 역할 | 모델 | 만든 곳 | 라이선스 |
 |---|---|---|---|
-| 듣기 (음성 → 글) | Whisper small | OpenAI | Apache 2.0 |
+| 듣기 (음성 → 글) | Whisper small | OpenAI | MIT |
 | 이해하기 (글 → 양식) | Qwen3.5-4B, 4비트로 압축 | Alibaba Qwen | Apache 2.0 |
 | 말하기 (글 → 음성) | MeloTTS-Korean | MyShell | MIT |
 
@@ -118,7 +118,7 @@
 
 **Qwen3.5-4B는 어떤 모델인가:** Alibaba Qwen 팀의 공개 모델(Apache 2.0). 매개변수 약 40억 개, 201개 언어와 방언 지원, 32층 중 24층이 선형 어텐션(Gated DeltaNet)이라 글이 길어져도 계산이 덜 늘어남. 지시를 따르는 시험 IFEval 89.8(제작사 발표, 같은 표의 GPT-OSS-120B는 88.9). 대쩌니에서는 4비트로 압축하고(메모리 약 6.6 GB), 생각 모드와 이미지 기능을 끄고, JSON 양식을 강제합니다.
 
-**왜 유료 API가 아닌가:** 외부 API도 만들어 두었지만 쓸 크레딧이 없었고, 비용은 질문당 약 $0.09로 추정했습니다. 로컬 모델은 요금이 없고, 질문이 PC 밖으로 나가지 않고, 인터넷 없이도 됩니다.
+**왜 유료 API가 아닌가:** 외부 API도 만들어 두었지만 쓸 크레딧이 없었고, 비용은 질문당 약 $0.09로 추정했습니다. 로컬 모델은 요금이 없고, PC에서 쓰면 질문이 밖으로 나가지 않고, 인터넷 없이도 됩니다. 휴대폰 시연만 예외로 Gradio 중계 서버를 지나갑니다.
 
 ### 말하기: 한국어, 라이선스, 가벼움
 
@@ -156,7 +156,7 @@
 - 질문: "내일 열 시에 대전역에서 출발해서 이응노미술관이랑 한밭수목원 들르는 하루 코스 짜 줘"
 - 모델이 채운 양식(날짜는 코드가 채움): `{"intent": "plan", "origin": "대전역", "must_visit": ["이응노미술관", "한밭수목원"], "start_time": "10:00", "date": "2026-12-25"}`
 
-**시험은 학습처럼 나눠서 했습니다.** 방법을 고칠 때 쓴 질문 20개와, 고친 뒤 처음 보여 준 질문 10개를 따로 두었습니다. 결과는 20/20, 10/10입니다.
+**시험은 학습처럼 나눠서 했습니다.** 방법을 고칠 때 쓴 질문 20개와, 고친 뒤 처음 보여 준 질문 10개를 따로 두었습니다. 글로 물은 결과는 20/20, 10/10입니다. 컴퓨터 음성으로 물었을 때는 새 질문이 8/10이었고, 지명 보정을 고친 뒤 같은 30개로 다시 재니 30/30이었습니다(2026-12-22).
 
 **언제 학습이 필요해지나:** 실제 사람 목소리에서 지명을 계속 틀릴 때입니다. 그때는 녹음을 모아 Whisper를 추가 학습하는 것이 순서입니다.
 
@@ -176,10 +176,11 @@
 
 | 결과 | 값 | 조건 |
 |---|---|---|
-| 질문 이해 | 10개 중 10개 | 글로 입력, 내 PC |
+| 말로 물은 질문 이해 | 처음 보는 질문 10개 중 8개. 지명 보정을 고친 뒤 이 10개를 포함해 30개 중 30개 | 컴퓨터 음성(사람 목소리 아님), 2026-12-22. 고친 뒤 같은 질문으로 다시 잰 점수 |
+| 시연 질문 이해 | 10개 중 10개 | 글로 입력, 내 PC. 표본이 작아 정확도로 내세우지 않음 |
 | 답이 맞음 | 10개 중 6개 확인 | 나머지 4개는 틀린 것이 아니라 아직 비교하지 않음 |
-| 첫 소리까지 | 중간값 5.0초, 가장 느린 것 7.8초 | 글로 입력. 처음 목표 1~2초에는 못 미침 |
-| 말로 묻기, 휴대폰, 인터넷 없이 | 모두 동작 | 직접 확인. 정확도와 시간은 재지 않음 |
+| 첫 소리까지 | 중간값 5.0초(답 만들기 약 3초 + 소리 만들기 약 2초), 가장 느린 것 7.8초 | 글로 입력. 말로 물으면 받아쓰는 시간이 더해짐. 처음 목표 1~2초에는 못 미침 |
+| 말로 묻기, 휴대폰, 인터넷 없이 | 모두 동작 | 직접 확인. 사람 목소리의 정확도와 시간은 재지 않음 |
 
 | 한계 | 왜 | 다음 단계 |
 |---|---|---|
@@ -230,5 +231,5 @@
 ## 출처
 
 - 데이터: [한국관광공사 TourAPI](https://www.data.go.kr/data/15101578/openapi.do), [대전광역시 버스 노선정보](https://www.data.go.kr/data/15157896/openapi.do), [대전교통공사 역간 소요시간](https://www.data.go.kr/data/15158794/openapi.do)
-- 모델: [Whisper small](https://huggingface.co/openai/whisper-small), [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B), [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B), [Gemma 4](https://huggingface.co/google/gemma-4-E4B-it), [MeloTTS-Korean](https://huggingface.co/myshell-ai/MeloTTS-Korean)
+- 모델: [Whisper small](https://github.com/openai/whisper) ([사용한 변환 모델](https://huggingface.co/Systran/faster-whisper-small)), [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B), [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B), [Gemma 4](https://huggingface.co/google/gemma-4-E4B-it), [MeloTTS-Korean](https://huggingface.co/myshell-ai/MeloTTS-Korean)
 - 숫자의 근거: 음성 인식 측정은 `plan.ko.md`, 지도 앱 비교는 `schedule.ko.md` Day 5, 질문 10개와 첫 소리는 `demo.ko.md`, 데이터 건수는 `handoff.ko.md`, 모델 후보는 `research.md`. 언어 모델 비교표(4번)는 2026-12-22 시험 기록이며 이 문서에 처음 적었습니다.
