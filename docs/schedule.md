@@ -75,7 +75,7 @@ Draft over 10 weekdays: 2026-12-11 (Fri) to 2026-12-24 (Thu). Status is updated 
 | HTTPS for the phone microphone | Both | Voice question from a phone works | ✅ The bakery tour question answered with sound on a real phone through `--share` (2026-12-23) |
 | Evaluate 10 questions; measure latency | Both | Evaluation table and latency numbers | 🔄 Table in `docs/demo.md`; the page now shows the time to first sound. Typed on my PC: 10/10 understood, 6 answers verified, 4 to check outside; spoken run pending |
 | README: results, limits, how to run | C | English and Korean docs updated | 🔄 How it works, limits, setup written; evaluation results to add |
-| Demo rehearsal | Me | 3 scenarios succeed | ⬜ Steps in `docs/demo.md` |
+| Demo rehearsal | Me | 3 scenarios succeed | ✅ Voice, phone and Wi-Fi off all checked (2026-12-24) |
 
 **Cut to keep 12/24 (can return later):** live bus arrivals, weather, festivals, subway transfers, evaluation reduced from 20 to 10 questions.
 
