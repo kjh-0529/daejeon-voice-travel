@@ -1,6 +1,6 @@
 # 다른 PC에서 이어서 작업하기
 
-2026-12-21 기준. 작업 브랜치는 `claude/focused-hopper-vhspmx`이고, 아직 `main`에 합쳐지지 않았습니다.
+2026-12-24 기준. 동작하는 코드는 모두 `main`에 있습니다.
 
 ## 1. 새 PC 준비 (한 번만)
 
@@ -9,9 +9,7 @@
    ```powershell
    git clone https://github.com/kjh-0529/daejeon-voice-travel.git C:\dev\daejeon-voice-travel
    cd C:\dev\daejeon-voice-travel
-   git checkout claude/focused-hopper-vhspmx
    ```
-   GitHub에서 PR로 `main`에 합쳤다면 `git checkout main`을 씁니다.
 3. 가상환경을 만들고 패키지를 설치합니다.
    ```powershell
    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
