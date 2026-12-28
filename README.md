@@ -37,7 +37,7 @@ Measured on 2026-12-23 on a Windows PC, with ten typed questions ([docs/demo.md]
 
 ## Limits
 
-- **Timetables:** waiting and riding times are estimates from bus headways and distances; there are no live arrivals. One route compared with two map apps: 60 minutes here, 47–48 there.
+- **Timetables:** waiting and riding times are estimates from bus headways and distances; there are no live arrivals. One route compared: 60 minutes here, 48 in Naver Map, 47 in KakaoMap.
 - **Opening hours** are read from free text. When the text is unclear, the answer says to check first. Lunar and substitute holidays are not known.
 - **Restaurants** come only from the Korea Tourism Organization's list (352 in Daejeon on 2026-12-23), which has no ratings; the suggestions are the nearest ones, not the best ones.
 - **Conversation:** each question stands alone; it does not remember the previous one.

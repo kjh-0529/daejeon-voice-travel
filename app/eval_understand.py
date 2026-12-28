@@ -4,9 +4,11 @@ right one, after our own clean-up. Needs llama-server running (see local_agent.p
     python app/eval_understand.py            # all questions
     python app/eval_understand.py --set new  # only one set
     python app/eval_understand.py --voice    # said by our own voice, then heard by Whisper
+    python app/eval_understand.py --voice --no-names  # Whisper alone: no place-name hints or repair
 
 --voice needs data/places.db and the speech packages. A clean computer voice is easier to hear
-than a person in a noisy place, so it shows the best case.
+than a person in a noisy place, so it shows the best case. The voice differs a little each time,
+and so does the score.
 """
 import argparse
 import datetime
@@ -95,13 +97,15 @@ def differences(got, want):
             and norm(got.get(k)) != norm(want.get(k))}
 
 
-def make_voice(db):
+def make_voice(db, names=True):
     """A function that says a text with our TTS and returns what Whisper hears."""
     import numpy as np
 
     from stt import Listener
     from tts import Speaker
     speaker, listener = Speaker(), Listener(sqlite3.connect(db))
+    if not names:
+        listener.hints, listener.names = "", []
 
     def say_and_hear(text):
         audio = np.concatenate(list(speaker.say(text))) / 32768
@@ -116,9 +120,10 @@ def main():
     ap.add_argument("--set", choices=SETS, action="append")
     ap.add_argument("--url", default=URL)
     ap.add_argument("--voice", action="store_true")
+    ap.add_argument("--no-names", action="store_true", help="with --voice: Whisper without our help on place names")
     ap.add_argument("--db", default="data/places.db", help="place names for --voice")
     args = ap.parse_args()
-    hear = make_voice(args.db) if args.voice else lambda text: text
+    hear = make_voice(args.db, not args.no_names) if args.voice else lambda text: text
     assistant = LocalAssistant(None, args.url, TODAY)
     for name in args.set or SETS:
         right, times = 0, []
